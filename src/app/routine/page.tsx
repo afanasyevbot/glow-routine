@@ -17,8 +17,8 @@ function autoSelectTab(): Tab {
   const h = new Date().getHours();
   if (h >= 5 && h < 11) return "am";
   if (h >= 11 && h < 14) return "supp-am";
-  if (h >= 14 && h < 19) return "pm";
-  return "supp-pm";
+  if (h >= 14 && h < 19) return "supp-pm";
+  return "pm";
 }
 
 function RoutinePageInner() {
