@@ -1,14 +1,86 @@
 "use client";
-import { useState } from "react";
-import type { JournalEntry } from "@/lib/db/journal";
+import { useState, useEffect, useRef } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { getSignedUrl, type JournalEntry } from "@/lib/db/journal";
 
 interface PhotoTimelineProps {
   entries: JournalEntry[];
   onDelete: (entryId: string, photoPath: string) => void;
 }
 
+/** Cache signed URLs in memory so we don't re-fetch on re-render */
+const urlCache = new Map<string, string>();
+
+function useSignedUrl(photoPath: string, shouldLoad: boolean) {
+  const [url, setUrl] = useState<string | undefined>(urlCache.get(photoPath));
+
+  useEffect(() => {
+    if (!shouldLoad || url) return;
+    let cancelled = false;
+    const supabase = createClient();
+    getSignedUrl(supabase, photoPath).then((signedUrl) => {
+      if (cancelled || !signedUrl) return;
+      urlCache.set(photoPath, signedUrl);
+      setUrl(signedUrl);
+    });
+    return () => { cancelled = true; };
+  }, [photoPath, shouldLoad, url]);
+
+  return url;
+}
+
+function PhotoThumbnail({
+  entry,
+  onClick,
+}: {
+  entry: JournalEntry;
+  onClick: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setVisible(true); observer.disconnect(); } },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const url = useSignedUrl(entry.photo_path, visible);
+
+  return (
+    <button
+      ref={ref}
+      onClick={onClick}
+      className="relative aspect-square overflow-hidden rounded-xl bg-[#f5f0f5]"
+    >
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt={`Selfie from ${entry.date}`}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center text-2xl">📸</div>
+      )}
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent px-1.5 pb-1 pt-4">
+        <div className="text-[10px] text-white font-medium">
+          {new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+        </div>
+      </div>
+    </button>
+  );
+}
+
 export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
   const [viewingEntry, setViewingEntry] = useState<JournalEntry | null>(null);
+  const viewerUrl = useSignedUrl(viewingEntry?.photo_path ?? "", !!viewingEntry);
 
   if (entries.length === 0) return null;
 
@@ -17,28 +89,11 @@ export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
       {/* Grid */}
       <div className="grid grid-cols-3 gap-1.5">
         {entries.map((entry) => (
-          <button
+          <PhotoThumbnail
             key={entry.id}
+            entry={entry}
             onClick={() => setViewingEntry(entry)}
-            className="relative aspect-square overflow-hidden rounded-xl bg-[#f5f0f5]"
-          >
-            {entry.signedUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={entry.signedUrl}
-                alt={`Selfie from ${entry.date}`}
-                className="h-full w-full object-cover"
-                loading="lazy"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-2xl">📸</div>
-            )}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent px-1.5 pb-1 pt-4">
-              <div className="text-[10px] text-white font-medium">
-                {new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-              </div>
-            </div>
-          </button>
+          />
         ))}
       </div>
 
@@ -67,10 +122,10 @@ export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
             </button>
           </div>
           <div className="flex flex-1 items-center justify-center p-4">
-            {viewingEntry.signedUrl && (
+            {viewerUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={viewingEntry.signedUrl}
+                src={viewerUrl}
                 alt={`Selfie from ${viewingEntry.date}`}
                 className="max-h-full max-w-full rounded-xl object-contain"
               />

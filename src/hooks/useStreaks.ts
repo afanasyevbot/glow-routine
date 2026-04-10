@@ -33,11 +33,11 @@ export function useStreaks(userId: string | null) {
     const result = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      d.setUTCDate(today.getUTCDate() - i);
+      const key = d.toISOString().split("T")[0];
       const summary = summaries.find((s) => s.date === key);
       result.push({
-        letter: days[d.getDay()],
+        letter: days[d.getUTCDay()],
         pct: summary?.completion_pct ?? 0,
         isToday: i === 0,
         date: key,

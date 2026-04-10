@@ -59,6 +59,41 @@ async function processItem(supabase: ReturnType<typeof createClient>, item: Queu
       break;
     }
 
+    case "add_item": {
+      const { userId, input } = item.payload as {
+        userId: string;
+        input: { name: string; category: string; tab: string; dose: string; note: string };
+      };
+      const { error } = await supabase
+        .from("routine_items")
+        .insert({ user_id: userId, ...input, is_active: true, step_order: 999 });
+      if (error) throw error;
+      break;
+    }
+
+    case "edit_item": {
+      const { itemId: editId, input: editInput } = item.payload as {
+        itemId: string;
+        input: { name: string; category: string; tab: string; dose: string; note: string };
+      };
+      const { error } = await supabase
+        .from("routine_items")
+        .update(editInput)
+        .eq("id", editId);
+      if (error) throw error;
+      break;
+    }
+
+    case "delete_item": {
+      const { itemId: deleteId } = item.payload as { itemId: string };
+      const { error } = await supabase
+        .from("routine_items")
+        .update({ is_active: false })
+        .eq("id", deleteId);
+      if (error) throw error;
+      break;
+    }
+
     default:
       console.warn("[offline-sync] Unknown action type:", item.type);
   }

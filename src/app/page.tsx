@@ -35,9 +35,9 @@ export default function HomePage() {
     });
   }, [supabase]);
 
-  const { items, itemsByTab, loading: routineLoading } = useRoutine(userId);
-  const { tabProgress, loading: checkInsLoading } = useCheckIns(userId, items);
-  const { streak, getWeekData, loading: streaksLoading } = useStreaks(userId);
+  const { items, itemsByTab, loading: routineLoading, error: routineError, refetch: refetchRoutine } = useRoutine(userId);
+  const { streak, getWeekData, loading: streaksLoading, refetch: refetchStreaks } = useStreaks(userId);
+  const { tabProgress, loading: checkInsLoading } = useCheckIns(userId, items, refetchStreaks);
 
   const loading = routineLoading || checkInsLoading || streaksLoading;
   const weekData = getWeekData();
@@ -82,6 +82,15 @@ export default function HomePage() {
         <AffirmationCard />
 
         <div className="h-3" />
+
+        {routineError && (
+          <button
+            onClick={refetchRoutine}
+            className="mb-3 w-full rounded-xl border border-red-200 bg-red-50 p-3 text-center active:opacity-80"
+          >
+            <div className="text-sm text-red-600">{routineError}</div>
+          </button>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-2 gap-2">

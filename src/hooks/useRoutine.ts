@@ -9,6 +9,7 @@ import {
   reorderRoutineItems,
   type RoutineItem,
 } from "@/lib/db/routines";
+import { useOfflineSync } from "@/hooks/useOfflineSync";
 import type { Tab } from "@/lib/constants";
 
 export function useRoutine(userId: string | null) {
@@ -16,6 +17,7 @@ export function useRoutine(userId: string | null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const supabase = createClient();
+  const { enqueue } = useOfflineSync();
 
   const fetchItems = useCallback(async () => {
     if (!userId) return;
@@ -39,19 +41,35 @@ export function useRoutine(userId: string | null) {
 
   async function addItem(input: { name: string; category: string; tab: string; dose: string; note: string }) {
     if (!userId) return;
-    const item = await addRoutineItem(supabase, userId, input);
-    setItems((prev) => [...prev, item]);
-    return item;
+    try {
+      const item = await addRoutineItem(supabase, userId, input);
+      setItems((prev) => [...prev, item]);
+      return item;
+    } catch (err) {
+      await enqueue("add_item", { userId, input });
+      console.error("[useRoutine] addItem error, queued offline:", err);
+    }
   }
 
   async function editItem(itemId: string, input: { name: string; category: string; tab: string; dose: string; note: string }) {
-    const updated = await updateRoutineItem(supabase, itemId, input);
-    setItems((prev) => prev.map((i) => (i.id === itemId ? updated : i)));
+    try {
+      const updated = await updateRoutineItem(supabase, itemId, input);
+      setItems((prev) => prev.map((i) => (i.id === itemId ? updated : i)));
+    } catch (err) {
+      await enqueue("edit_item", { itemId, input });
+      setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, ...input } as RoutineItem : i)));
+      console.error("[useRoutine] editItem error, queued offline:", err);
+    }
   }
 
   async function removeItem(itemId: string) {
-    await deleteRoutineItem(supabase, itemId);
     setItems((prev) => prev.filter((i) => i.id !== itemId));
+    try {
+      await deleteRoutineItem(supabase, itemId);
+    } catch (err) {
+      await enqueue("delete_item", { itemId });
+      console.error("[useRoutine] removeItem error, queued offline:", err);
+    }
   }
 
   async function reorder(tab: Tab, orderedIds: string[]) {

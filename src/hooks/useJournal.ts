@@ -5,8 +5,7 @@ import { getJournalEntries, createJournalEntry, deleteJournalEntry, type Journal
 import { processImageForUpload } from "@/lib/image-utils";
 
 function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return new Date().toISOString().split("T")[0]; // YYYY-MM-DD in UTC
 }
 
 export function useJournal(userId: string | null) {
@@ -60,12 +59,7 @@ export function useJournal(userId: string | null) {
       // Create journal entry — one entry per photo, multiple per day allowed
       const entry = await createJournalEntry(supabase, userId, photoPath, date, note, tags);
 
-      // Get signed URL for display
-      const { data: urlData } = await supabase.storage
-        .from("selfies")
-        .createSignedUrl(photoPath, 3600);
-
-      setEntries((prev) => [{ ...entry, signedUrl: urlData?.signedUrl }, ...prev]);
+      setEntries((prev) => [entry, ...prev]);
     } catch (err) {
       setError("Upload failed. Saved locally — we'll retry when connected.");
       console.error("[useJournal] upload error:", err);

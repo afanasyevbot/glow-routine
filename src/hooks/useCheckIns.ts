@@ -3,17 +3,18 @@ import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCheckInsForDate, toggleCheckIn, type CheckIn } from "@/lib/db/checkins";
 import { computeDaySummary, upsertDailySummary } from "@/lib/db/summaries";
+import { useOfflineSync } from "@/hooks/useOfflineSync";
 import type { RoutineItem } from "@/lib/db/routines";
 
 function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return new Date().toISOString().split("T")[0]; // YYYY-MM-DD in UTC
 }
 
-export function useCheckIns(userId: string | null, routineItems: RoutineItem[]) {
+export function useCheckIns(userId: string | null, routineItems: RoutineItem[], onMutate?: () => void) {
   const [checkIns, setCheckIns] = useState<Map<string, boolean>>(new Map());
   const [loading, setLoading] = useState(true);
   const supabase = createClient();
+  const { enqueue, online } = useOfflineSync();
   const date = todayKey();
 
   const fetchCheckIns = useCallback(async () => {
@@ -44,6 +45,12 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[]) 
     setCheckIns((prev) => new Map(prev).set(itemId, newVal));
 
     try {
+      if (!online) {
+        // Queue for later sync when offline
+        await enqueue("check_in", { itemId, date, completed: newVal });
+        return;
+      }
+
       await toggleCheckIn(supabase, userId, itemId, date, newVal);
 
       // Update daily summary
@@ -53,9 +60,15 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[]) 
       ).length;
       const summary = computeDaySummary(activeItems.length, completedCount);
       await upsertDailySummary(supabase, userId, date, summary);
+      onMutate?.();
     } catch (err) {
-      // Revert optimistic update
-      setCheckIns((prev) => new Map(prev).set(itemId, current));
+      // Queue for later sync on network failure
+      try {
+        await enqueue("check_in", { itemId, date, completed: newVal });
+      } catch {
+        // If even queueing fails, revert optimistic update
+        setCheckIns((prev) => new Map(prev).set(itemId, current));
+      }
       console.error("[useCheckIns] toggle error:", err);
     }
   }

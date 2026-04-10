@@ -25,19 +25,18 @@ export async function getJournalEntries(
     .range(offset, offset + limit - 1);
 
   if (error) throw error;
+  return data as JournalEntry[];
+}
 
-  // Generate signed URLs for each photo
-  const entries = data as JournalEntry[];
-  const withUrls = await Promise.all(
-    entries.map(async (entry) => {
-      const { data: urlData } = await supabase.storage
-        .from("selfies")
-        .createSignedUrl(entry.photo_path, 3600); // 1 hour expiry
-      return { ...entry, signedUrl: urlData?.signedUrl };
-    })
-  );
-
-  return withUrls;
+/** Fetch a signed URL for a single photo. Cache-friendly — call per visible entry. */
+export async function getSignedUrl(
+  supabase: SupabaseClient,
+  photoPath: string
+): Promise<string | undefined> {
+  const { data } = await supabase.storage
+    .from("selfies")
+    .createSignedUrl(photoPath, 3600);
+  return data?.signedUrl;
 }
 
 export async function createJournalEntry(

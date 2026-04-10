@@ -35,7 +35,7 @@ function RoutinePageInner() {
     });
   }, [supabase]);
 
-  const { items, itemsByTab, addItem, editItem, removeItem } = useRoutine(userId);
+  const { items, itemsByTab, addItem, editItem, removeItem, error, refetch } = useRoutine(userId);
   const { isCompleted, toggle, tabProgress } = useCheckIns(userId, items);
 
   const tabItems = itemsByTab(activeTab);
@@ -59,6 +59,15 @@ function RoutinePageInner() {
           label={TABS[activeTab].label}
           count={`${progress.done} of ${progress.total} done`}
         />
+
+        {error && (
+          <button
+            onClick={refetch}
+            className="mt-2 w-full rounded-xl border border-red-200 bg-red-50 p-3 text-center active:opacity-80"
+          >
+            <div className="text-sm text-red-600">{error}</div>
+          </button>
+        )}
 
         {progress.pct === 100 && progress.total > 0 && (
           <div className="mt-2 rounded-xl border border-[#a8d4a8] bg-glow-success p-3 text-center">
