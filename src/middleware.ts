@@ -14,6 +14,6 @@ export const config = {
      * - favicon.ico (favicon)
      * - public folder assets (images, icons, manifest, sw)
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|manifest|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|manifest|webmanifest)$).*)",
   ],
 };
