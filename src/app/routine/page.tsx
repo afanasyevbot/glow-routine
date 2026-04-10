@@ -1,0 +1,136 @@
+"use client";
+import { useEffect, useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { useRoutine } from "@/hooks/useRoutine";
+import { useCheckIns } from "@/hooks/useCheckIns";
+import { RoutineTabBar } from "@/components/RoutineTabBar";
+import { ChecklistItem } from "@/components/ChecklistItem";
+import { AddItemModal } from "@/components/AddItemModal";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
+import type { RoutineItem } from "@/lib/db/routines";
+
+function autoSelectTab(): Tab {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 11) return "am";
+  if (h >= 11 && h < 14) return "supp-am";
+  if (h >= 14 && h < 19) return "pm";
+  return "supp-pm";
+}
+
+function RoutinePageInner() {
+  const searchParams = useSearchParams();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>(() => (searchParams.get("tab") as Tab) || autoSelectTab());
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<RoutineItem | null>(null);
+  const supabase = createClient();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) setUserId(data.user.id);
+    });
+  }, [supabase]);
+
+  const { items, itemsByTab, addItem, editItem, removeItem } = useRoutine(userId);
+  const { isCompleted, toggle, tabProgress } = useCheckIns(userId, items);
+
+  const tabItems = itemsByTab(activeTab);
+  const progress = tabProgress(tabItems);
+
+  // Build set of completed tabs for the tab bar
+  const completedTabs = new Set<Tab>(
+    TAB_KEYS.filter((tab) => {
+      const prog = tabProgress(itemsByTab(tab));
+      return prog.total > 0 && prog.pct === 100;
+    })
+  );
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
+
+      <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none">
+        <ProgressBar
+          value={progress.pct}
+          label={TABS[activeTab].label}
+          count={`${progress.done} of ${progress.total} done`}
+        />
+
+        {progress.pct === 100 && progress.total > 0 && (
+          <div className="mt-2 rounded-xl border border-[#a8d4a8] bg-glow-success p-3 text-center">
+            <div className="text-sm font-semibold text-glow-success-text">✓ All done!</div>
+            <div className="text-xs text-[#4a8a4a] mt-1">{TABS[activeTab].doneMsg}</div>
+          </div>
+        )}
+
+        <div className="mt-3">
+          {tabItems.length === 0 ? (
+            <EmptyState
+              icon="✨"
+              message="No items yet"
+              actionLabel="Add first item"
+              onAction={() => setModalOpen(true)}
+            />
+          ) : (
+            <>
+              <div className="flex items-center gap-2 mb-2 mx-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-glow-muted">Step by step</span>
+                <div className="flex-1 h-px bg-glow-border" />
+              </div>
+              {tabItems.map((item, idx) => (
+                <ChecklistItem
+                  key={item.id}
+                  stepNum={idx + 1}
+                  name={item.name}
+                  category={item.category}
+                  dose={item.dose}
+                  note={item.note}
+                  completed={isCompleted(item.id)}
+                  onToggle={() => toggle(item.id)}
+                  onEdit={() => { setEditingItem(item); setModalOpen(true); }}
+                  onDelete={() => removeItem(item.id)}
+                />
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className="h-6" />
+      </div>
+
+      {/* FAB */}
+      <button
+        onClick={() => { setEditingItem(null); setModalOpen(true); }}
+        className="fixed bottom-24 right-[calc(50%-215px+14px)] z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-primary text-[26px] text-white shadow-lg active:scale-95 active:opacity-80"
+        aria-label="Add item"
+      >
+        +
+      </button>
+
+      <AddItemModal
+        open={modalOpen}
+        onClose={() => { setModalOpen(false); setEditingItem(null); }}
+        onSave={async (input) => {
+          if (editingItem) {
+            await editItem(editingItem.id, input);
+          } else {
+            await addItem(input);
+          }
+        }}
+        defaultTab={activeTab}
+        editItem={editingItem}
+      />
+    </div>
+  );
+}
+
+export default function RoutinePage() {
+  return (
+    <Suspense fallback={<div className="flex flex-1 items-center justify-center"><div className="text-glow-muted text-sm">Loading...</div></div>}>
+      <RoutinePageInner />
+    </Suspense>
+  );
+}

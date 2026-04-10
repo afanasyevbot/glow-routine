@@ -1,10 +1,134 @@
-export default function Home() {
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { useRoutine } from "@/hooks/useRoutine";
+import { useCheckIns } from "@/hooks/useCheckIns";
+import { useStreaks } from "@/hooks/useStreaks";
+import { AffirmationCard } from "@/components/AffirmationCard";
+import { SummaryCard } from "@/components/SummaryCard";
+import { WeekDots } from "@/components/WeekDots";
+import { Card } from "@/components/ui/Card";
+import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { TAB_KEYS, type Tab } from "@/lib/constants";
+
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning ☀️";
+  if (h < 17) return "Good afternoon 🌤️";
+  return "Good evening 🌙";
+}
+
+function formatDate() {
+  return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
+export default function HomePage() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const router = useRouter();
+  const supabase = createClient();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) setUserId(data.user.id);
+    });
+  }, [supabase]);
+
+  const { items, itemsByTab, loading: routineLoading } = useRoutine(userId);
+  const { tabProgress, loading: checkInsLoading } = useCheckIns(userId, items);
+  const { streak, getWeekData, loading: streaksLoading } = useStreaks(userId);
+
+  const loading = routineLoading || checkInsLoading || streaksLoading;
+  const weekData = getWeekData();
+
+  const overallPct = (() => {
+    let t = 0, d = 0;
+    TAB_KEYS.forEach((tab) => {
+      const prog = tabProgress(itemsByTab(tab));
+      t += prog.total;
+      d += prog.done;
+    });
+    return t > 0 ? Math.round((d / t) * 100) : 0;
+  })();
+
+  // Auto-select first incomplete tab when navigating to routine
+  function navigateToRoutine(tab?: Tab) {
+    if (tab) {
+      router.push(`/routine?tab=${tab}`);
+      return;
+    }
+    // Find first incomplete tab
+    const firstIncomplete = TAB_KEYS.find((t) => {
+      const prog = tabProgress(itemsByTab(t));
+      return prog.total > 0 && prog.pct < 100;
+    });
+    router.push(`/routine${firstIncomplete ? `?tab=${firstIncomplete}` : ""}`);
+  }
+
   return (
-    <div className="flex flex-1 items-center justify-center p-6 text-center">
-      <div>
-        <div className="text-5xl mb-4">✨</div>
-        <h1 className="text-2xl font-bold text-glow-text mb-2">Glow Routine</h1>
-        <p className="text-glow-muted text-sm">Your daily skincare & supplement tracker</p>
+    <div className="flex flex-1 flex-col overflow-hidden">
+      {/* Nav */}
+      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
+        <div className="text-xs font-semibold text-glow-primary tracking-wide">{getGreeting()}</div>
+        <div className="text-[25px] font-bold text-glow-text">Glow Routine</div>
+        <div className="text-xs text-glow-muted mt-0.5">{formatDate()}</div>
+      </div>
+
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto px-3.5 scrollbar-none">
+        <div className="h-3" />
+
+        <AffirmationCard />
+
+        <div className="h-3" />
+
+        {loading ? (
+          <div className="grid grid-cols-2 gap-2">
+            <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+          </div>
+        ) : (
+          <>
+            {/* Streak card */}
+            <Card className="mb-3">
+              <div className="flex items-center justify-between mb-2.5">
+                <div className="text-[13px] font-medium text-glow-text">Today&apos;s overview</div>
+                <div className="text-right">
+                  <div className="text-[22px] font-bold text-glow-primary">{streak}🔥</div>
+                  <div className="text-[11px] text-glow-muted">day streak</div>
+                </div>
+              </div>
+              <WeekDots days={weekData} />
+            </Card>
+
+            {/* Summary grid */}
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              {TAB_KEYS.map((tab) => {
+                const tabItems = itemsByTab(tab);
+                const prog = tabProgress(tabItems);
+                return (
+                  <SummaryCard
+                    key={tab}
+                    tab={tab}
+                    done={prog.done}
+                    total={prog.total}
+                    pct={prog.pct}
+                    onClick={() => navigateToRoutine(tab)}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Perfect day banner */}
+            {overallPct === 100 && (
+              <div className="rounded-xl border border-[#a8d4a8] bg-glow-success p-3 text-center mb-3">
+                <div className="text-sm font-semibold text-glow-success-text">✓ Perfect day! 🎉</div>
+                <div className="text-xs text-[#4a8a4a] mt-1">You completed every routine today. You are glowing! 💜</div>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="h-6" />
       </div>
     </div>
   );
