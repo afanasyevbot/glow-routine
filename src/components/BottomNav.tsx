@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 const NAV_ITEMS = [
   { path: "/", icon: "🏠", label: "Home" },
+  { path: "/routine", icon: "✅", label: "Routine" },
   { path: "/journal", icon: "📸", label: "Journal" },
   { path: "/streaks", icon: "🔥", label: "Streaks" },
   { path: "/profile", icon: "👤", label: "Profile" },

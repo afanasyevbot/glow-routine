@@ -105,7 +105,7 @@ function RoutinePageInner() {
       {/* FAB */}
       <button
         onClick={() => { setEditingItem(null); setModalOpen(true); }}
-        className="fixed bottom-24 right-[calc(50%-215px+14px)] z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-primary text-[26px] text-white shadow-lg active:scale-95 active:opacity-80"
+        className="fixed bottom-24 right-4 z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-primary text-[26px] text-white shadow-lg active:scale-95 active:opacity-80"
         aria-label="Add item"
       >
         +
