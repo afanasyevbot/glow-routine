@@ -2,6 +2,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 import { useRoutine } from "@/hooks/useRoutine";
 import { useCheckIns } from "@/hooks/useCheckIns";
 import { RoutineTabBar } from "@/components/RoutineTabBar";
@@ -29,7 +30,7 @@ function RoutinePageInner() {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) setUserId(data.user.id);
     });
   }, [supabase]);

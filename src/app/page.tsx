@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 import { useRoutine } from "@/hooks/useRoutine";
 import { useCheckIns } from "@/hooks/useCheckIns";
 import { useStreaks } from "@/hooks/useStreaks";
@@ -29,7 +30,7 @@ export default function HomePage() {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) setUserId(data.user.id);
     });
   }, [supabase]);

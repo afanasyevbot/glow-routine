@@ -23,6 +23,7 @@ export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
             className="relative aspect-square overflow-hidden rounded-xl bg-[#f5f0f5]"
           >
             {entry.signedUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={entry.signedUrl}
                 alt={`Selfie from ${entry.date}`}
@@ -67,6 +68,7 @@ export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
           </div>
           <div className="flex flex-1 items-center justify-center p-4">
             {viewingEntry.signedUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={viewingEntry.signedUrl}
                 alt={`Selfie from ${viewingEntry.date}`}

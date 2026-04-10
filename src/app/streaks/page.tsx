@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 import { useStreaks } from "@/hooks/useStreaks";
 import { Card } from "@/components/ui/Card";
 import { WeekDots } from "@/components/WeekDots";
@@ -12,7 +13,7 @@ export default function StreaksPage() {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) setUserId(data.user.id);
     });
   }, [supabase]);

@@ -57,10 +57,10 @@ export function useOfflineSync() {
     };
   }, [sync]);
 
-  async function enqueue(type: string, payload: Record<string, unknown>) {
+  async function enqueue(type: "check_in" | "add_item" | "edit_item" | "delete_item", payload: Record<string, unknown>) {
     const store = await getStore();
     const queue = new OfflineQueue(store);
-    await queue.enqueue({ type: type as any, payload });
+    await queue.enqueue({ type, payload });
     setQueueSize(await queue.size());
   }
 

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 import { useJournal } from "@/hooks/useJournal";
 import { SelfieCamera } from "@/components/SelfieCamera";
 import { PhotoTimeline } from "@/components/PhotoTimeline";
@@ -12,7 +13,7 @@ export default function JournalPage() {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) setUserId(data.user.id);
     });
   }, [supabase]);
