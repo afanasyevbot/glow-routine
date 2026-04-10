@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-glow-bg font-sans antialiased">
         <AnalyticsInit />
         <UpdateToast />
-        <div className="mx-auto flex min-h-dvh max-w-app flex-col">
+        <div className="mx-auto flex h-dvh max-w-app flex-col">
           <main className="flex flex-1 flex-col overflow-hidden">
             {children}
           </main>
