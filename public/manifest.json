@@ -1,0 +1,14 @@
+{
+  "name": "Glow Routine",
+  "short_name": "Glow",
+  "description": "Your daily skincare & supplement tracker",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f6",
+  "theme_color": "#a066a0",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
