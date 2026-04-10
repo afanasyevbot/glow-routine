@@ -234,6 +234,14 @@ create policy "Users can view own selfies"
     and auth.uid()::text = (storage.foldername(name))[1]
   );
 
+-- Users can update (replace) their own selfies
+create policy "Users can update own selfies"
+  on storage.objects for update
+  using (
+    bucket_id = 'selfies'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
 -- Users can delete their own selfies
 create policy "Users can delete own selfies"
   on storage.objects for delete
