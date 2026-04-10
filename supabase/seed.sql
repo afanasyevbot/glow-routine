@@ -1,0 +1,58 @@
+-- ============================================================
+-- Seed data for local development
+-- ============================================================
+-- Usage:
+--   1. Start Supabase locally: npx supabase start
+--   2. Create a test user via the Auth UI or SQL:
+--
+--        select supabase_auth.create_user(
+--          '{"email": "test@example.com", "password": "password123"}'
+--        );
+--
+--   3. Copy the user's UUID and replace <USER_UUID> below.
+--   4. Run: npx supabase db reset   (applies migrations + this seed)
+-- ============================================================
+
+-- -- Replace <USER_UUID> with your test user's UUID
+-- do $$
+-- declare
+--   uid uuid := '<USER_UUID>';
+-- begin
+--
+--   -- Update profile
+--   update public.profiles set
+--     display_name = 'Test User',
+--     skin_type = 'combination',
+--     skin_concerns = array['acne', 'dullness'],
+--     onboarding_complete = true,
+--     reminder_am_enabled = true,
+--     reminder_pm_enabled = true
+--   where id = uid;
+--
+--   -- AM routine items
+--   insert into public.routine_items (user_id, name, category, tab, step_order) values
+--     (uid, 'Gentle Cleanser',   'cleanser',     'am', 1),
+--     (uid, 'Vitamin C Serum',   'serum',        'am', 2),
+--     (uid, 'Moisturizer',       'moisturizer',  'am', 3),
+--     (uid, 'SPF 50',            'spf',          'am', 4);
+--
+--   -- PM routine items
+--   insert into public.routine_items (user_id, name, category, tab, step_order) values
+--     (uid, 'Oil Cleanser',      'cleanser',     'pm', 1),
+--     (uid, 'Water Cleanser',    'cleanser',     'pm', 2),
+--     (uid, 'Retinol',           'treatment',    'pm', 3),
+--     (uid, 'Night Cream',       'moisturizer',  'pm', 4);
+--
+--   -- Supplement items
+--   insert into public.routine_items (user_id, name, category, tab, step_order) values
+--     (uid, 'Vitamin D3',        'vitamin',      'supp-am', 1),
+--     (uid, 'Omega-3',           'vitamin',      'supp-am', 2),
+--     (uid, 'Zinc',              'vitamin',      'supp-pm', 1);
+--
+--   -- Feature flags
+--   insert into public.feature_flags (flag_name, enabled, tier_required) values
+--     ('journal',          true,  'free'),
+--     ('product_recs',     false, 'premium'),
+--     ('ai_skin_analysis', false, 'premium');
+--
+-- end $$;
