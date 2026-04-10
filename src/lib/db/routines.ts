@@ -1,0 +1,107 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { validateRoutineItem } from "@/lib/validators";
+
+export interface RoutineItem {
+  id: string;
+  user_id: string;
+  name: string;
+  category: string;
+  tab: string;
+  dose: string;
+  note: string;
+  step_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function getRoutineItems(supabase: SupabaseClient, userId: string) {
+  const { data, error } = await supabase
+    .from("routine_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("is_active", true)
+    .order("step_order", { ascending: true });
+
+  if (error) throw error;
+  return data as RoutineItem[];
+}
+
+export async function addRoutineItem(
+  supabase: SupabaseClient,
+  userId: string,
+  input: { name: string; category: string; tab: string; dose: string; note: string }
+) {
+  const validation = validateRoutineItem(input);
+  if (!validation.success) throw new Error(validation.error);
+
+  // Get next step_order for this tab
+  const { data: existing } = await supabase
+    .from("routine_items")
+    .select("step_order")
+    .eq("user_id", userId)
+    .eq("tab", input.tab)
+    .eq("is_active", true)
+    .order("step_order", { ascending: false })
+    .limit(1);
+
+  const nextOrder = (existing?.[0]?.step_order ?? 0) + 1;
+
+  const { data, error } = await supabase
+    .from("routine_items")
+    .insert({
+      user_id: userId,
+      ...validation.data,
+      step_order: nextOrder,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as RoutineItem;
+}
+
+export async function updateRoutineItem(
+  supabase: SupabaseClient,
+  itemId: string,
+  input: { name: string; category: string; tab: string; dose: string; note: string }
+) {
+  const validation = validateRoutineItem(input);
+  if (!validation.success) throw new Error(validation.error);
+
+  const { data, error } = await supabase
+    .from("routine_items")
+    .update(validation.data)
+    .eq("id", itemId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as RoutineItem;
+}
+
+export async function deleteRoutineItem(supabase: SupabaseClient, itemId: string) {
+  // Soft delete
+  const { error } = await supabase
+    .from("routine_items")
+    .update({ is_active: false })
+    .eq("id", itemId);
+
+  if (error) throw error;
+}
+
+export async function reorderRoutineItems(
+  supabase: SupabaseClient,
+  items: { id: string; step_order: number }[]
+) {
+  // Batch update step_order for all items
+  // Tradeoff: N individual updates vs. a single RPC call.
+  // For typical routine sizes (5-15 items), N updates is fine.
+  // If this becomes a bottleneck, move to an RPC function.
+  const promises = items.map(({ id, step_order }) =>
+    supabase.from("routine_items").update({ step_order }).eq("id", id)
+  );
+
+  const results = await Promise.all(promises);
+  const errors = results.filter((r) => r.error);
+  if (errors.length > 0) throw errors[0].error;
+}
