@@ -1,20 +1,58 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 
-function HomeIcon({ active }: { active: boolean }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#a066a0" : "#8e8e93"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z" />
-    </svg>
-  );
+const S = { w: "22", h: "22", vb: "0 0 24 24", sw: "2", lc: "round" as const, lj: "round" as const };
+
+function NavIcon({ id, active }: { id: string; active: boolean }) {
+  const c = active ? "#a066a0" : "#8e8e93";
+  const props = { width: S.w, height: S.h, viewBox: S.vb, fill: "none", stroke: c, strokeWidth: S.sw, strokeLinecap: S.lc, strokeLinejoin: S.lj };
+
+  switch (id) {
+    case "home":
+      return (
+        <svg {...props}>
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z" />
+        </svg>
+      );
+    case "routine":
+      return (
+        <svg {...props}>
+          <path d="M9 11l3 3 5-5" />
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+        </svg>
+      );
+    case "journal":
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+      );
+    case "streaks":
+      return (
+        <svg {...props}>
+          <path d="M12 2c.5 3.5 4 6 4 10a6 6 0 1 1-8.5-5.5C8 8 10 6 12 2z" />
+        </svg>
+      );
+    case "profile":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M20 21a8 8 0 1 0-16 0" />
+        </svg>
+      );
+    default:
+      return null;
+  }
 }
 
 const NAV_ITEMS = [
-  { path: "/", icon: null, label: "Home" },
-  { path: "/routine", icon: "✅", label: "Routine" },
-  { path: "/journal", icon: "📸", label: "Journal" },
-  { path: "/streaks", icon: "🔥", label: "Streaks" },
-  { path: "/profile", icon: "👤", label: "Profile" },
+  { path: "/", id: "home", label: "Home" },
+  { path: "/routine", id: "routine", label: "Routine" },
+  { path: "/journal", id: "journal", label: "Journal" },
+  { path: "/streaks", id: "streaks", label: "Streaks" },
+  { path: "/profile", id: "profile", label: "Profile" },
 ] as const;
 
 export function BottomNav() {
@@ -43,11 +81,7 @@ export function BottomNav() {
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
-            {item.icon === null ? (
-              <HomeIcon active={isActive} />
-            ) : (
-              <span className="text-[22px]">{item.icon}</span>
-            )}
+            <NavIcon id={item.id} active={isActive} />
             <span className={`text-[11px] font-medium ${isActive ? "text-glow-primary" : "text-glow-muted"}`}>
               {item.label}
             </span>
