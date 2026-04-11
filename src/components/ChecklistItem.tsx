@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 
 interface ChecklistItemProps {
@@ -18,39 +18,24 @@ interface ChecklistItemProps {
 export function ChecklistItem({
   stepNum, name, category, dose, note, completed, restDay, onToggle, onEdit, onDelete,
 }: ChecklistItemProps) {
-  const [swiped, setSwiped] = useState(false);
-  const startX = useRef(0);
+  const [expanded, setExpanded] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const cat = CATEGORIES[category as keyof typeof CATEGORIES] || CATEGORIES.other;
 
   return (
-    <div className={`relative mb-2 overflow-hidden rounded-card border border-glow-border ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
-      {/* Delete button behind */}
-      <button
-        onClick={onDelete}
-        className={`absolute right-0 top-0 bottom-0 flex w-[74px] flex-col items-center justify-center bg-red-500 transition-opacity ${swiped ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-        aria-label={`Delete ${name}`}
-      >
-        <span className="text-white text-xs font-semibold">🗑️</span>
-        <span className="text-white text-xs font-semibold">Delete</span>
-      </button>
-
-      {/* Card inner */}
-      <div
-        className={`relative z-10 flex items-center gap-3 bg-white p-3 transition-transform duration-200 ${swiped ? "-translate-x-[74px]" : ""}`}
-        onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
-        onTouchEnd={(e) => {
-          const dx = e.changedTouches[0].clientX - startX.current;
-          if (dx < -50) setSwiped(true);
-          else if (dx > 10) setSwiped(false);
-        }}
-      >
+    <div className={`mb-2 overflow-hidden rounded-card border border-glow-border ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
+      {/* Main row */}
+      <div className="flex items-center gap-3 p-3">
         <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary shrink-0">
           {stepNum}
         </div>
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg shrink-0 ${cat.bg}`}>
           {cat.icon}
         </div>
-        <div className="flex-1 min-w-0 cursor-pointer" onClick={onEdit}>
+        <div
+          className="flex-1 min-w-0 cursor-pointer"
+          onClick={() => setExpanded((v) => !v)}
+        >
           <div className={`text-sm font-medium leading-tight ${completed ? "line-through text-glow-muted" : "text-glow-text"}`}>
             {name}
             {restDay && <span className="ml-1.5 inline-block rounded-full bg-[#f0e6f5] px-2 py-0.5 text-[10px] font-semibold text-glow-primary align-middle">Rest day</span>}
@@ -79,6 +64,44 @@ export function ChecklistItem({
           </div>
         </button>
       </div>
+
+      {/* Expanded actions */}
+      {expanded && (
+        <div className="flex border-t border-glow-border">
+          <button
+            onClick={() => { setExpanded(false); onEdit(); }}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-glow-primary active:bg-glow-primary-bg transition"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+            Edit
+          </button>
+          <div className="w-px bg-glow-border" />
+          {confirmDelete ? (
+            <button
+              onClick={() => { setConfirmDelete(false); setExpanded(false); onDelete(); }}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-red-500 bg-red-50 active:bg-red-100 transition"
+            >
+              Confirm delete
+            </button>
+          ) : (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-red-400 active:bg-red-50 transition"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+              </svg>
+              Delete
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
