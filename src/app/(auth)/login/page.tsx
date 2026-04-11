@@ -36,13 +36,6 @@ export default function LoginPage() {
           <p className="text-sm text-glow-muted">
             your daily skincare + vitamin tracker
           </p>
-          <div className="flex justify-center gap-1.5 mt-3">
-            <span className="text-lg">🌸</span>
-            <span className="text-lg">🌿</span>
-            <span className="text-lg">💜</span>
-            <span className="text-lg">🌙</span>
-            <span className="text-lg">💫</span>
-          </div>
         </div>
 
         {/* Social login */}
