@@ -71,7 +71,7 @@ export default function HomePage() {
       {/* Nav */}
       <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
         <div className="text-xs font-semibold text-glow-primary tracking-wide">{getGreeting()}</div>
-        <div className="text-[25px] font-bold text-glow-text">Glow Routine</div>
+        <div className="text-[25px] font-bold text-glow-text">GLOW ROUTINE</div>
         <div className="text-xs text-glow-muted mt-0.5">{formatDate()}</div>
       </div>
 
