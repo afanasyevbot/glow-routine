@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getRecentSummaries, calculateStreak, type DailySummary } from "@/lib/db/summaries";
+import { dateKey } from "@/lib/date";
 
 export function useStreaks(userId: string | null) {
   const [summaries, setSummaries] = useState<DailySummary[]>([]);
@@ -33,11 +34,11 @@ export function useStreaks(userId: string | null) {
     const result = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(today);
-      d.setUTCDate(today.getUTCDate() - i);
-      const key = d.toISOString().split("T")[0];
+      d.setDate(today.getDate() - i);
+      const key = dateKey(d);
       const summary = summaries.find((s) => s.date === key);
       result.push({
-        letter: days[d.getUTCDay()],
+        letter: days[d.getDay()],
         pct: summary?.completion_pct ?? 0,
         isToday: i === 0,
         date: key,

@@ -4,11 +4,8 @@ import { createClient } from "@/lib/supabase/client";
 import { getCheckInsForDate, toggleCheckIn, type CheckIn } from "@/lib/db/checkins";
 import { computeDaySummary, upsertDailySummary } from "@/lib/db/summaries";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
+import { todayKey } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
-
-function todayKey() {
-  return new Date().toISOString().split("T")[0]; // YYYY-MM-DD in UTC
-}
 
 export function useCheckIns(userId: string | null, routineItems: RoutineItem[], onMutate?: () => void) {
   const [checkIns, setCheckIns] = useState<Map<string, boolean>>(new Map());

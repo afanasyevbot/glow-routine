@@ -1,4 +1,5 @@
 import type { DailySummary } from "@/lib/db/summaries";
+import { dateKey } from "@/lib/date";
 
 interface StreakGridProps {
   summaries: DailySummary[];
@@ -13,8 +14,8 @@ export function StreakGrid({ summaries }: StreakGridProps) {
   const today = new Date();
   for (let i = 29; i >= 0; i--) {
     const d = new Date(today);
-    d.setUTCDate(today.getUTCDate() - i);
-    const key = d.toISOString().split("T")[0];
+    d.setDate(today.getDate() - i);
+    const key = dateKey(d);
     const summary = map.get(key);
     days.push({
       date: key,

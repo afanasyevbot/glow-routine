@@ -3,10 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getJournalEntries, createJournalEntry, deleteJournalEntry, type JournalEntry } from "@/lib/db/journal";
 import { processImageForUpload } from "@/lib/image-utils";
-
-function todayKey() {
-  return new Date().toISOString().split("T")[0]; // YYYY-MM-DD in UTC
-}
+import { todayKey } from "@/lib/date";
 
 export function useJournal(userId: string | null) {
   const [entries, setEntries] = useState<JournalEntry[]>([]);

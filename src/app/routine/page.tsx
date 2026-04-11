@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useRoutine } from "@/hooks/useRoutine";
 import { useCheckIns } from "@/hooks/useCheckIns";
+import { useSwipe } from "@/hooks/useSwipe";
 import { RoutineTabBar } from "@/components/RoutineTabBar";
 import { ChecklistItem } from "@/components/ChecklistItem";
 import { AddItemModal } from "@/components/AddItemModal";
@@ -49,11 +50,23 @@ function RoutinePageInner() {
     })
   );
 
+  const swipeLeft = useCallback(() => {
+    const idx = TAB_KEYS.indexOf(activeTab);
+    if (idx < TAB_KEYS.length - 1) setActiveTab(TAB_KEYS[idx + 1]);
+  }, [activeTab]);
+
+  const swipeRight = useCallback(() => {
+    const idx = TAB_KEYS.indexOf(activeTab);
+    if (idx > 0) setActiveTab(TAB_KEYS[idx - 1]);
+  }, [activeTab]);
+
+  const swipeHandlers = useSwipe(swipeLeft, swipeRight);
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
 
-      <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none">
+      <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none" {...swipeHandlers}>
         <ProgressBar
           value={progress.pct}
           label={TABS[activeTab].label}
