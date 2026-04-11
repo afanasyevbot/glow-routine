@@ -23,15 +23,30 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6">
+    <div className="flex flex-1 flex-col items-center justify-center px-6 bg-gradient-to-b from-[#fdf5fd] to-[#faf8f6]">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="text-5xl mb-3">✨</div>
-          <h1 className="text-2xl font-bold text-glow-text">Welcome back</h1>
-          <p className="mt-1 text-sm text-glow-muted">Sign in to Glow Routine</p>
+        {/* Hero */}
+        <div className="mb-10 text-center">
+          <div className="text-6xl mb-4 animate-bounce" style={{ animationDuration: "2s" }}>
+            ✨
+          </div>
+          <h1 className="text-[32px] font-bold tracking-[0.2em] text-glow-text mb-2">
+            GLOW ROUTINE
+          </h1>
+          <p className="text-sm text-glow-muted">
+            your daily skincare + vitamin tracker
+          </p>
+          <div className="flex justify-center gap-1.5 mt-3">
+            <span className="text-lg">🌸</span>
+            <span className="text-lg">🌿</span>
+            <span className="text-lg">💜</span>
+            <span className="text-lg">🌙</span>
+            <span className="text-lg">💫</span>
+          </div>
         </div>
 
-        <div className="space-y-3 mb-6">
+        {/* Social login */}
+        <div className="space-y-3 mb-5">
           <Button onClick={signInWithGoogle} variant="secondary" className="w-full" disabled={loading}>
             Continue with Google
           </Button>
@@ -40,10 +55,10 @@ export default function LoginPage() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-3 mb-6">
-          <div className="h-px flex-1 bg-glow-border-strong" />
-          <span className="text-xs text-glow-muted">or</span>
-          <div className="h-px flex-1 bg-glow-border-strong" />
+        <div className="flex items-center gap-3 mb-5">
+          <div className="h-px flex-1 bg-[#e0c8e0]" />
+          <span className="text-xs text-glow-muted">or sign in with email</span>
+          <div className="h-px flex-1 bg-[#e0c8e0]" />
         </div>
 
         {error && (
@@ -51,8 +66,9 @@ export default function LoginPage() {
         )}
 
         {magicLinkSent ? (
-          <div className="rounded-xl bg-glow-success p-4 text-center text-sm text-glow-success-text">
-            Check your email for a login link!
+          <div className="rounded-xl bg-glow-success p-4 text-center">
+            <div className="text-lg mb-1">💌</div>
+            <div className="text-sm font-medium text-glow-success-text">Check your email for a login link!</div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -82,15 +98,19 @@ export default function LoginPage() {
 
         <button
           onClick={handleMagicLink}
-          className="mt-4 w-full text-center text-sm text-glow-primary"
+          className="mt-4 w-full text-center text-sm text-glow-primary font-medium"
           disabled={loading || !email}
         >
           Email me a login link
         </button>
 
-        <p className="mt-6 text-center text-sm text-glow-muted">
+        <p className="mt-8 text-center text-sm text-glow-muted">
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="text-glow-primary font-medium">Sign up</Link>
+          <Link href="/signup" className="text-glow-primary font-semibold">Sign up</Link>
+        </p>
+
+        <p className="mt-4 text-center text-[10px] text-glow-muted opacity-60">
+          glow from the inside out
         </p>
       </div>
     </div>
