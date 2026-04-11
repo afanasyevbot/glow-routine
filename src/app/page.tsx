@@ -69,10 +69,10 @@ export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Nav */}
-      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
-        <div className="text-xs font-semibold text-glow-primary tracking-wide">{getGreeting()}</div>
-        <div className="text-[25px] font-bold text-glow-text">GLOW ROUTINE</div>
-        <div className="text-xs text-glow-muted mt-0.5">{formatDate()}</div>
+      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-4 pt-[env(safe-area-inset-top,14px)] text-center">
+        <div className="text-[11px] font-medium text-glow-muted tracking-wide">{getGreeting()}</div>
+        <div className="text-[22px] font-bold tracking-[0.18em] text-glow-text mt-0.5">GLOW ROUTINE</div>
+        <div className="text-[11px] text-glow-muted mt-1">{formatDate()}</div>
       </div>
 
       {/* Scrollable content */}

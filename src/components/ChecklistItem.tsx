@@ -9,20 +9,21 @@ interface ChecklistItemProps {
   dose: string;
   note?: string;
   completed: boolean;
+  restDay?: boolean;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 export function ChecklistItem({
-  stepNum, name, category, dose, note, completed, onToggle, onEdit, onDelete,
+  stepNum, name, category, dose, note, completed, restDay, onToggle, onEdit, onDelete,
 }: ChecklistItemProps) {
   const [swiped, setSwiped] = useState(false);
   const startX = useRef(0);
   const cat = CATEGORIES[category as keyof typeof CATEGORIES] || CATEGORIES.other;
 
   return (
-    <div className="relative mb-2 overflow-hidden rounded-card border border-glow-border bg-white">
+    <div className={`relative mb-2 overflow-hidden rounded-card border border-glow-border ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
       {/* Delete button behind */}
       <button
         onClick={onDelete}
@@ -52,16 +53,18 @@ export function ChecklistItem({
         <div className="flex-1 min-w-0 cursor-pointer" onClick={onEdit}>
           <div className={`text-sm font-medium leading-tight ${completed ? "line-through text-glow-muted" : "text-glow-text"}`}>
             {name}
+            {restDay && <span className="ml-1.5 inline-block rounded-full bg-[#f0e6f5] px-2 py-0.5 text-[10px] font-semibold text-glow-primary align-middle">Rest day</span>}
           </div>
           {dose && <div className="text-xs text-glow-muted mt-0.5">{dose}</div>}
           {note && <div className="text-[11px] text-[#b088b0] mt-0.5 italic">{note}</div>}
         </div>
         <button
-          onClick={onToggle}
-          className="flex h-11 w-11 items-center justify-center shrink-0 -mr-2"
+          onClick={restDay ? undefined : onToggle}
+          className={`flex h-11 w-11 items-center justify-center shrink-0 -mr-2 ${restDay ? "pointer-events-none" : ""}`}
           role="checkbox"
           aria-checked={completed}
-          aria-label={`Mark ${name} as ${completed ? "incomplete" : "complete"}`}
+          aria-disabled={restDay}
+          aria-label={restDay ? `${name} — rest day` : `Mark ${name} as ${completed ? "incomplete" : "complete"}`}
         >
           <div className={`flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 transition-all duration-200 ${
             completed

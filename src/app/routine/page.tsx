@@ -12,6 +12,7 @@ import { AddItemModal } from "@/components/AddItemModal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
+import { isEveryOtherDayActive } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
 
 function autoSelectTab(): Tab {
@@ -40,7 +41,8 @@ function RoutinePageInner() {
   const { isCompleted, toggle, tabProgress } = useCheckIns(userId, items);
 
   const tabItems = itemsByTab(activeTab);
-  const progress = tabProgress(tabItems);
+  const eodActive = isEveryOtherDayActive();
+  const progress = tabProgress(tabItems.filter((i) => i.frequency !== "every_other_day" || eodActive));
 
   // Build set of completed tabs for the tab bar
   const completedTabs = new Set<Tab>(
@@ -103,20 +105,24 @@ function RoutinePageInner() {
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-glow-muted">Step by step</span>
                 <div className="flex-1 h-px bg-glow-border" />
               </div>
-              {tabItems.map((item, idx) => (
-                <ChecklistItem
-                  key={item.id}
-                  stepNum={idx + 1}
-                  name={item.name}
-                  category={item.category}
-                  dose={item.dose}
-                  note={item.note}
-                  completed={isCompleted(item.id)}
-                  onToggle={() => toggle(item.id)}
-                  onEdit={() => { setEditingItem(item); setModalOpen(true); }}
-                  onDelete={() => removeItem(item.id)}
-                />
-              ))}
+              {tabItems.map((item, idx) => {
+                const isRestDay = item.frequency === "every_other_day" && !eodActive;
+                return (
+                  <ChecklistItem
+                    key={item.id}
+                    stepNum={idx + 1}
+                    name={item.name}
+                    category={item.category}
+                    dose={item.dose}
+                    note={item.note}
+                    completed={isCompleted(item.id)}
+                    restDay={isRestDay}
+                    onToggle={() => toggle(item.id)}
+                    onEdit={() => { setEditingItem(item); setModalOpen(true); }}
+                    onDelete={() => removeItem(item.id)}
+                  />
+                );
+              })}
             </>
           )}
         </div>

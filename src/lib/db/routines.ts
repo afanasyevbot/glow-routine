@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateRoutineItem } from "@/lib/validators";
 
+export type Frequency = "daily" | "every_other_day";
+
 export interface RoutineItem {
   id: string;
   user_id: string;
@@ -9,6 +11,7 @@ export interface RoutineItem {
   tab: string;
   dose: string;
   note: string;
+  frequency: Frequency;
   step_order: number;
   is_active: boolean;
   created_at: string;
@@ -29,7 +32,7 @@ export async function getRoutineItems(supabase: SupabaseClient, userId: string) 
 export async function addRoutineItem(
   supabase: SupabaseClient,
   userId: string,
-  input: { name: string; category: string; tab: string; dose: string; note: string }
+  input: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string }
 ) {
   const validation = validateRoutineItem(input);
   if (!validation.success) throw new Error(validation.error);
@@ -45,12 +48,14 @@ export async function addRoutineItem(
     .limit(1);
 
   const nextOrder = (existing?.[0]?.step_order ?? 0) + 1;
+  const frequency = input.frequency === "every_other_day" ? "every_other_day" : "daily";
 
   const { data, error } = await supabase
     .from("routine_items")
     .insert({
       user_id: userId,
       ...validation.data,
+      frequency,
       step_order: nextOrder,
     })
     .select()
@@ -63,14 +68,16 @@ export async function addRoutineItem(
 export async function updateRoutineItem(
   supabase: SupabaseClient,
   itemId: string,
-  input: { name: string; category: string; tab: string; dose: string; note: string }
+  input: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string }
 ) {
   const validation = validateRoutineItem(input);
   if (!validation.success) throw new Error(validation.error);
 
+  const frequency = input.frequency === "every_other_day" ? "every_other_day" : "daily";
+
   const { data, error } = await supabase
     .from("routine_items")
-    .update(validation.data)
+    .update({ ...validation.data, frequency })
     .eq("id", itemId)
     .select()
     .single();

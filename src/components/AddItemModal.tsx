@@ -8,9 +8,9 @@ import { sanitizeText } from "@/lib/validators";
 interface AddItemModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (item: { name: string; category: string; tab: string; dose: string; note: string }) => Promise<void>;
+  onSave: (item: { name: string; category: string; tab: string; dose: string; note: string; frequency: string }) => Promise<void>;
   defaultTab?: Tab;
-  editItem?: { name: string; category: string; tab: string; dose: string; note: string } | null;
+  editItem?: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string } | null;
 }
 
 export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editItem }: AddItemModalProps) {
@@ -19,6 +19,7 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
   const [tab, setTab] = useState<Tab>(defaultTab);
   const [dose, setDose] = useState("");
   const [note, setNote] = useState("");
+  const [frequency, setFrequency] = useState("daily");
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
 
@@ -29,9 +30,10 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
       setTab(editItem.tab as Tab);
       setDose(editItem.dose);
       setNote(editItem.note);
+      setFrequency(editItem.frequency || "daily");
     } else {
       setName(""); setCategory("cleanser"); setTab(defaultTab);
-      setDose(""); setNote("");
+      setDose(""); setNote(""); setFrequency("daily");
     }
     setNameError("");
   }, [editItem, defaultTab, open]);
@@ -41,7 +43,7 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
     if (!cleanName) { setNameError("Please enter a product name"); return; }
     setSaving(true);
     try {
-      await onSave({ name: cleanName, category, tab, dose, note });
+      await onSave({ name: cleanName, category, tab, dose, note, frequency });
       onClose();
     } catch {
       setNameError("Failed to save. Try again.");
@@ -85,6 +87,31 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
             <option key={key} value={key}>{val.label}</option>
           ))}
         </select>
+      </div>
+
+      <div className="flex gap-2 mb-2.5">
+        <button
+          type="button"
+          onClick={() => setFrequency("daily")}
+          className={`flex-1 rounded-xl border-[1.5px] px-3 py-2.5 text-sm font-medium transition ${
+            frequency === "daily"
+              ? "border-glow-primary bg-glow-primary-bg text-glow-primary"
+              : "border-[#e0d6e8] bg-white text-glow-muted"
+          }`}
+        >
+          Daily
+        </button>
+        <button
+          type="button"
+          onClick={() => setFrequency("every_other_day")}
+          className={`flex-1 rounded-xl border-[1.5px] px-3 py-2.5 text-sm font-medium transition ${
+            frequency === "every_other_day"
+              ? "border-glow-primary bg-glow-primary-bg text-glow-primary"
+              : "border-[#e0d6e8] bg-white text-glow-muted"
+          }`}
+        >
+          Every other day
+        </button>
       </div>
 
       <input

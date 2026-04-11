@@ -39,7 +39,7 @@ export function useRoutine(userId: string | null) {
   const itemsByTab = (tab: Tab) =>
     items.filter((i) => i.tab === tab).sort((a, b) => a.step_order - b.step_order);
 
-  async function addItem(input: { name: string; category: string; tab: string; dose: string; note: string }) {
+  async function addItem(input: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string }) {
     if (!userId) return;
     try {
       const item = await addRoutineItem(supabase, userId, input);
@@ -51,7 +51,7 @@ export function useRoutine(userId: string | null) {
     }
   }
 
-  async function editItem(itemId: string, input: { name: string; category: string; tab: string; dose: string; note: string }) {
+  async function editItem(itemId: string, input: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string }) {
     try {
       const updated = await updateRoutineItem(supabase, itemId, input);
       setItems((prev) => prev.map((i) => (i.id === itemId ? updated : i)));
