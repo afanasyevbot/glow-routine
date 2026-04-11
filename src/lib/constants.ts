@@ -13,8 +13,8 @@ export type Category = keyof typeof CATEGORIES;
 
 export const TABS = {
   am: { label: "AM Skin", icon: "🌅", doneMsg: "AM routine complete! You're glowing ☀️" },
-  "supp-am": { label: "AM Supps", icon: "💊", doneMsg: "AM supplements done! 💊" },
-  "supp-pm": { label: "PM Supps", icon: "💊", doneMsg: "PM supplements done! Sleep well 🌙" },
+  "supp-am": { label: "AM Vitamins", icon: "💊", doneMsg: "AM vitamins done! 💊" },
+  "supp-pm": { label: "PM Vitamins", icon: "💊", doneMsg: "PM vitamins done! Sleep well 🌙" },
   pm: { label: "PM Skin", icon: "🌙", doneMsg: "PM routine complete! Rest & restore 🌙" },
 } as const;
 
