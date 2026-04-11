@@ -1,8 +1,16 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 
+function HomeIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#a066a0" : "#8e8e93"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z" />
+    </svg>
+  );
+}
+
 const NAV_ITEMS = [
-  { path: "/", icon: "🏠", label: "Home" },
+  { path: "/", icon: null, label: "Home" },
   { path: "/routine", icon: "✅", label: "Routine" },
   { path: "/journal", icon: "📸", label: "Journal" },
   { path: "/streaks", icon: "🔥", label: "Streaks" },
@@ -35,7 +43,11 @@ export function BottomNav() {
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
-            <span className="text-[22px]">{item.icon}</span>
+            {item.icon === null ? (
+              <HomeIcon active={isActive} />
+            ) : (
+              <span className="text-[22px]">{item.icon}</span>
+            )}
             <span className={`text-[11px] font-medium ${isActive ? "text-glow-primary" : "text-glow-muted"}`}>
               {item.label}
             </span>
