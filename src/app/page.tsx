@@ -12,6 +12,7 @@ import { WeekDots } from "@/components/WeekDots";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { TAB_KEYS, type Tab } from "@/lib/constants";
+import { todayKey } from "@/lib/date";
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -44,6 +45,25 @@ export default function HomePage() {
   const { tabProgress, loading: checkInsLoading } = useCheckIns(userId, items, refetchStreaks);
 
   const loading = routineLoading || checkInsLoading || streaksLoading;
+
+  // On first open each day, jump straight to the next incomplete tab.
+  // Uses a date-keyed sessionStorage flag so navigating back to home
+  // later in the day doesn't trigger the redirect again.
+  useEffect(() => {
+    if (loading || !userId) return;
+    const key = `_autoNav_${todayKey()}`;
+    if (sessionStorage.getItem(key)) return;
+
+    const nextTab = TAB_KEYS.find((t) => {
+      const { total, pct } = tabProgress(itemsByTab(t));
+      return total > 0 && pct < 100;
+    });
+
+    if (nextTab) {
+      sessionStorage.setItem(key, "1");
+      router.replace(`/routine?tab=${nextTab}`);
+    }
+  }, [loading, userId]); // eslint-disable-line react-hooks/exhaustive-deps
   const weekData = getWeekData();
 
   const overallPct = (() => {
