@@ -39,36 +39,35 @@ export async function POST(request: NextRequest) {
   // We'll check each user's timezone to determine if it's their AM or PM time
   const now = new Date();
 
-  // Get all users with push subscriptions and reminder settings
+  // Get all push subscriptions
   const { data: subscriptions, error } = await supabase
     .from("push_subscriptions")
-    .select(`
-      endpoint,
-      keys_p256dh,
-      keys_auth,
-      user_id,
-      profiles!inner (
-        reminder_am_enabled,
-        reminder_am_time,
-        reminder_pm_enabled,
-        reminder_pm_time,
-        timezone,
-        display_name
-      )
-    `);
+    .select("endpoint, keys_p256dh, keys_auth, user_id");
 
   if (error) {
     console.error("[notifications/send] query error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  if (!subscriptions || subscriptions.length === 0) {
+    return NextResponse.json({ sent: 0, failed: 0, staleRemoved: 0 });
+  }
+
+  // Fetch profiles for all subscribed users in one query
+  const userIds = [...new Set(subscriptions.map((s) => s.user_id))];
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, display_name, reminder_am_enabled, reminder_am_time, reminder_pm_enabled, reminder_pm_time, timezone")
+    .in("id", userIds);
+
+  const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
   let sent = 0;
   let failed = 0;
   const stale: string[] = [];
 
-  for (const sub of subscriptions || []) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const profile = (sub as any).profiles;
+  for (const sub of subscriptions) {
+    const profile = profileMap.get(sub.user_id);
     if (!profile) continue;
 
     const tz = profile.timezone || "UTC";

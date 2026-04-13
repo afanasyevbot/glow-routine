@@ -34,23 +34,35 @@ export async function POST(request: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
-  // Get all users with push subscriptions
+  // Get all push subscriptions
   const { data: subscriptions, error: subError } = await supabase
     .from("push_subscriptions")
-    .select("endpoint, keys_p256dh, keys_auth, user_id, profiles!inner(display_name)");
+    .select("endpoint, keys_p256dh, keys_auth, user_id");
 
   if (subError) {
     console.error("[notifications/weekly] subscription query error:", subError);
     return NextResponse.json({ error: subError.message }, { status: 500 });
   }
 
+  if (!subscriptions || subscriptions.length === 0) {
+    return NextResponse.json({ sent: 0, failed: 0, staleRemoved: 0 });
+  }
+
+  // Fetch profiles for all subscribed users in one query
+  const userIds = [...new Set(subscriptions.map((s) => s.user_id))];
+  const { data: profileRows } = await supabase
+    .from("profiles")
+    .select("id, display_name")
+    .in("id", userIds);
+
+  const profileMap = new Map((profileRows || []).map((p) => [p.id, p]));
+
   let sent = 0;
   let failed = 0;
   const stale: string[] = [];
 
-  for (const sub of subscriptions || []) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const profile = (sub as any).profiles;
+  for (const sub of subscriptions) {
+    const profile = profileMap.get(sub.user_id);
     if (!profile) continue;
 
     // Fetch last 14 days of summaries for this user
