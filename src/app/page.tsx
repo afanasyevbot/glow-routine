@@ -7,6 +7,7 @@ import { useRoutine } from "@/hooks/useRoutine";
 import { useCheckIns } from "@/hooks/useCheckIns";
 import { useStreaks } from "@/hooks/useStreaks";
 import { SummaryCard } from "@/components/SummaryCard";
+import { AffirmationCard } from "@/components/AffirmationCard";
 import { WeekDots } from "@/components/WeekDots";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
@@ -72,6 +73,10 @@ export default function HomePage() {
         <div className="text-[11px] font-medium text-glow-muted tracking-wide">{getGreeting()}</div>
         <div className="text-[22px] font-bold tracking-[0.18em] text-glow-text mt-0.5">GLOW ROUTINE</div>
         <div className="text-[11px] text-glow-muted mt-1">{formatDate()}</div>
+      </div>
+
+      <div className="shrink-0 px-3.5 pt-3">
+        <AffirmationCard />
       </div>
 
       {/* Scrollable content */}

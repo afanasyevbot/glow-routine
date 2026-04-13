@@ -6,6 +6,7 @@ import { useStreaks } from "@/hooks/useStreaks";
 import { Card } from "@/components/ui/Card";
 import { WeekDots } from "@/components/WeekDots";
 import { StreakGrid } from "@/components/StreakGrid";
+import { AffirmationCard } from "@/components/AffirmationCard";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 
 export default function StreaksPage() {
@@ -26,6 +27,10 @@ export default function StreaksPage() {
       <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
         <div className="text-[25px] font-bold text-glow-text">Streaks</div>
         <div className="text-xs text-glow-muted mt-0.5">Your consistency journey</div>
+      </div>
+
+      <div className="shrink-0 px-3.5 pt-3">
+        <AffirmationCard />
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none">

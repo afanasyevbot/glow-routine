@@ -6,6 +6,7 @@ import { useJournal } from "@/hooks/useJournal";
 import { SelfieCamera } from "@/components/SelfieCamera";
 import { PhotoTimeline } from "@/components/PhotoTimeline";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AffirmationCard } from "@/components/AffirmationCard";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 
 export default function JournalPage() {
@@ -25,6 +26,10 @@ export default function JournalPage() {
       <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
         <div className="text-[25px] font-bold text-glow-text">Selfie Journal</div>
         <div className="text-xs text-glow-muted mt-0.5">Track your skin progress over time</div>
+      </div>
+
+      <div className="shrink-0 px-3.5 pt-3">
+        <AffirmationCard />
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none">

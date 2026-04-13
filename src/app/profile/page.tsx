@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { AffirmationCard } from "@/components/AffirmationCard";
 import { SKIN_TYPES, SKIN_CONCERNS } from "@/lib/constants";
 
 export default function ProfilePage() {
@@ -33,6 +34,7 @@ export default function ProfilePage() {
         <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
           <div className="text-[25px] font-bold text-glow-text">Profile</div>
         </div>
+        <div className="shrink-0 px-3.5 pt-3"><AffirmationCard /></div>
         <div className="p-3.5"><SkeletonCard /><div className="h-3" /><SkeletonCard /></div>
       </div>
     );
@@ -42,6 +44,10 @@ export default function ProfilePage() {
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
         <div className="text-[25px] font-bold text-glow-text">Profile</div>
+      </div>
+
+      <div className="shrink-0 px-3.5 pt-3">
+        <AffirmationCard />
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none">

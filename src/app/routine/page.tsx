@@ -12,6 +12,7 @@ import { AddItemModal } from "@/components/AddItemModal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FullScreenSparkle } from "@/components/ui/SparkleEffect";
+import { AffirmationCard } from "@/components/AffirmationCard";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
 import { isEveryOtherDayActive } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
@@ -86,6 +87,10 @@ function RoutinePageInner() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
+
+      <div className="shrink-0 px-3.5 pt-3">
+        <AffirmationCard />
+      </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none" {...swipeHandlers}>
         {userEmail === "niccum08@gmail.com" && (
