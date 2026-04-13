@@ -1,30 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createServerSupabase as createClient } from "@/lib/supabase/server";
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 
 // ── Rate limits ────────────────────────────────────────────────────────────────
-// Free tier:    20 messages / day
-// Premium tier: 100 messages / day
-// Adjust by changing the numbers below.
+// Free tier: 20 messages/day. Premium tier: 100 messages/day.
+// Enforced via Upstash Redis if env vars are present, otherwise skipped.
 const FREE_DAILY_LIMIT    = 20;
 const PREMIUM_DAILY_LIMIT = 100;
 
-function makeRatelimiter(limit: number) {
-  return new Ratelimit({
+const hasRedis = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+
+async function checkRateLimit(userId: string, limit: number): Promise<{ allowed: boolean; remaining: number }> {
+  if (!hasRedis) return { allowed: true, remaining: limit }; // no Redis = no limiting
+
+  const { Ratelimit } = await import("@upstash/ratelimit");
+  const { Redis }     = await import("@upstash/redis");
+
+  const ratelimit = new Ratelimit({
     redis: Redis.fromEnv(),
     limiter: Ratelimit.slidingWindow(limit, "1 d"),
     prefix: "glow:chat",
   });
+
+  const { success, remaining } = await ratelimit.limit(userId);
+  return { allowed: success, remaining };
 }
 
 // ── Anthropic client ───────────────────────────────────────────────────────────
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-// ── Model + caps ───────────────────────────────────────────────────────────────
-const MODEL          = "claude-3-5-haiku-20241022";
-const MAX_OUTPUT_TOKENS = 400;     // keep responses concise
+const MODEL           = "claude-3-5-haiku-20241022";
+const MAX_OUTPUT_TOKENS = 400;
 
 // ── POST /api/chat ─────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
@@ -33,19 +39,18 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // ── Rate limiting ──────────────────────────────────────────────────────────
-    const profile = await supabase
+    // ── Profile + rate limit ───────────────────────────────────────────────────
+    const { data: profile } = await supabase
       .from("profiles")
       .select("tier, skin_type, skin_concerns, display_name")
       .eq("id", user.id)
       .single();
 
-    const tier = profile.data?.tier ?? "free";
+    const tier       = profile?.tier ?? "free";
     const dailyLimit = tier === "premium" ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
-    const ratelimit  = makeRatelimiter(dailyLimit);
-    const { success, remaining } = await ratelimit.limit(user.id);
+    const { allowed, remaining } = await checkRateLimit(user.id, dailyLimit);
 
-    if (!success) {
+    if (!allowed) {
       return NextResponse.json(
         { error: `Daily limit reached (${dailyLimit} messages/day). Upgrade to premium for more.` },
         { status: 429 }
@@ -56,20 +61,19 @@ export async function POST(req: NextRequest) {
     const { messages }: { messages: { role: "user" | "assistant"; content: string }[] } = await req.json();
     if (!messages?.length) return NextResponse.json({ error: "No messages" }, { status: 400 });
 
-    // ── Fetch user's routine for context ───────────────────────────────────────
+    // ── Routine context ────────────────────────────────────────────────────────
     const { data: routineItems } = await supabase
       .from("routine_items")
-      .select("name, category, tab, dose, note, started_at, estimated_days")
+      .select("name, category, tab, dose, note")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .order("tab")
       .order("step_order");
 
-    const skinType     = profile.data?.skin_type ?? "unknown";
-    const skinConcerns = (profile.data?.skin_concerns as string[] | null)?.join(", ") ?? "none specified";
-    const displayName  = profile.data?.display_name ?? "there";
+    const skinType     = profile?.skin_type ?? "unknown";
+    const skinConcerns = (profile?.skin_concerns as string[] | null)?.join(", ") ?? "none specified";
+    const displayName  = profile?.display_name ?? "there";
 
-    // Format routine for system prompt
     const routineSummary = routineItems?.length
       ? routineItems.map((i) => `  - [${i.tab}] ${i.name} (${i.category})${i.dose ? ` — ${i.dose}` : ""}`).join("\n")
       : "  No products added yet.";
@@ -105,7 +109,7 @@ You know their routine, so be specific. Don't give generic advice when you can r
             model: MODEL,
             max_tokens: MAX_OUTPUT_TOKENS,
             system: systemPrompt,
-            messages: messages.slice(-10), // keep last 10 turns to stay under token limit
+            messages: messages.slice(-10),
           });
 
           for await (const chunk of claudeStream) {
@@ -117,7 +121,6 @@ You know their routine, so be specific. Don't give generic advice when you can r
             }
           }
 
-          // Send remaining messages count as a footer comment
           controller.enqueue(encoder.encode(`\n\n<!--remaining:${remaining}-->`));
         } catch {
           controller.enqueue(encoder.encode("\n\nSorry, something went wrong. Please try again."));
