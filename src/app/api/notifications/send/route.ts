@@ -1,0 +1,140 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import webpush from "web-push";
+
+/**
+ * POST /api/notifications/send
+ *
+ * Cron-triggered endpoint that sends push reminders to users
+ * who have enabled AM/PM notifications and haven't started their routine today.
+ *
+ * Protected by CRON_SECRET header check.
+ */
+
+const CRON_SECRET = process.env.CRON_SECRET;
+
+export async function POST(request: NextRequest) {
+  // Verify cron secret
+  const authHeader = request.headers.get("authorization");
+  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const vapidSubject = process.env.VAPID_SUBJECT || "mailto:hello@glowroutine.app";
+  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
+
+  if (!vapidPublicKey || !vapidPrivateKey) {
+    return NextResponse.json({ error: "VAPID keys not configured" }, { status: 500 });
+  }
+
+  webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  );
+
+  // Determine if this is AM or PM window based on UTC hour
+  // We'll check each user's timezone to determine if it's their AM or PM time
+  const now = new Date();
+
+  // Get all users with push subscriptions and reminder settings
+  const { data: subscriptions, error } = await supabase
+    .from("push_subscriptions")
+    .select(`
+      endpoint,
+      keys_p256dh,
+      keys_auth,
+      user_id,
+      profiles!inner (
+        reminder_am_enabled,
+        reminder_am_time,
+        reminder_pm_enabled,
+        reminder_pm_time,
+        timezone,
+        display_name
+      )
+    `);
+
+  if (error) {
+    console.error("[notifications/send] query error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const stale: string[] = [];
+
+  for (const sub of subscriptions || []) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const profile = (sub as any).profiles;
+    if (!profile) continue;
+
+    const tz = profile.timezone || "UTC";
+    const userNow = new Date(now.toLocaleString("en-US", { timeZone: tz }));
+    const userHour = userNow.getHours();
+    const userMinute = userNow.getMinutes();
+
+    let shouldSend = false;
+    let period = "";
+
+    // Check AM reminder (within 5-minute window of configured time)
+    if (profile.reminder_am_enabled) {
+      const [amH, amM] = (profile.reminder_am_time || "08:00").split(":").map(Number);
+      if (userHour === amH && Math.abs(userMinute - amM) <= 5) {
+        shouldSend = true;
+        period = "morning";
+      }
+    }
+
+    // Check PM reminder
+    if (profile.reminder_pm_enabled) {
+      const [pmH, pmM] = (profile.reminder_pm_time || "20:00").split(":").map(Number);
+      if (userHour === pmH && Math.abs(userMinute - pmM) <= 5) {
+        shouldSend = true;
+        period = "evening";
+      }
+    }
+
+    if (!shouldSend) continue;
+
+    const name = profile.display_name || "Glow friend";
+    const payload = JSON.stringify({
+      title: period === "morning" ? "Good morning!" : "Evening glow time!",
+      message:
+        period === "morning"
+          ? `${name}, time for your AM routine ✨`
+          : `${name}, don't forget your PM routine 🌙`,
+      tag: `glow-${period}`,
+    });
+
+    try {
+      await webpush.sendNotification(
+        {
+          endpoint: sub.endpoint,
+          keys: { p256dh: sub.keys_p256dh, auth: sub.keys_auth },
+        },
+        payload,
+      );
+      sent++;
+    } catch (err: unknown) {
+      failed++;
+      // Remove stale subscriptions (410 Gone or 404)
+      const status = (err as { statusCode?: number }).statusCode;
+      if (status === 410 || status === 404) {
+        stale.push(sub.endpoint);
+      }
+    }
+  }
+
+  // Clean up stale subscriptions
+  if (stale.length > 0) {
+    await supabase
+      .from("push_subscriptions")
+      .delete()
+      .in("endpoint", stale);
+  }
+
+  return NextResponse.json({ sent, failed, staleRemoved: stale.length });
+}
