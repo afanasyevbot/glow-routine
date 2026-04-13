@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 
-const S = { w: "22", h: "22", vb: "0 0 24 24", sw: "2", lc: "round" as const, lj: "round" as const };
+const S = { w: "20", h: "20", vb: "0 0 24 24", sw: "2", lc: "round" as const, lj: "round" as const };
 
 function NavIcon({ id, active }: { id: string; active: boolean }) {
   const c = active ? "#a066a0" : "#8e8e93";
@@ -58,6 +58,7 @@ const NAV_ITEMS = [
   { path: "/routine", id: "routine", label: "Routine" },
   { path: "/journal", id: "journal", label: "Journal" },
   { path: "/chat", id: "chat", label: "Advisor" },
+  { path: "/streaks", id: "streaks", label: "Streaks" },
   { path: "/profile", id: "profile", label: "Profile" },
 ] as const;
 
@@ -83,14 +84,14 @@ export function BottomNav() {
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className="flex flex-col items-center gap-1 border-none bg-none px-2.5 py-1 active:opacity-60"
+            className="flex flex-col items-center justify-center border-none bg-none px-2 py-1 active:opacity-60 relative"
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
             <NavIcon id={item.id} active={isActive} />
-            <span className={`text-[11px] font-medium ${isActive ? "text-glow-primary" : "text-glow-muted"}`}>
-              {item.label}
-            </span>
+            {isActive && (
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-glow-primary" />
+            )}
           </button>
         );
       })}
