@@ -10,10 +10,15 @@ import { SummaryCard } from "@/components/SummaryCard";
 import { ReplenishAlert } from "@/components/ReplenishAlert";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { WeekDots } from "@/components/WeekDots";
+import { StreakGrid } from "@/components/StreakGrid";
+import { BadgeGrid } from "@/components/BadgeGrid";
+import { WeeklyReport } from "@/components/WeeklyReport";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { TAB_KEYS, type Tab } from "@/lib/constants";
 import { todayKey } from "@/lib/date";
+import { computeBadges } from "@/lib/badges";
+import { computeWeeklyReport } from "@/lib/weekly-report";
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -42,7 +47,7 @@ export default function HomePage() {
   }, [supabase]);
 
   const { items, itemsByTab, loading: routineLoading, error: routineError, refetch: refetchRoutine } = useRoutine(userId);
-  const { streak, getWeekData, loading: streaksLoading, refetch: refetchStreaks } = useStreaks(userId);
+  const { streak, summaries, totalPerfectDays, getWeekData, loading: streaksLoading, refetch: refetchStreaks } = useStreaks(userId);
   const { tabProgress, loading: checkInsLoading } = useCheckIns(userId, items, refetchStreaks);
 
   const loading = routineLoading || checkInsLoading || streaksLoading;
@@ -66,6 +71,8 @@ export default function HomePage() {
     }
   }, [loading, userId]); // eslint-disable-line react-hooks/exhaustive-deps
   const weekData = getWeekData();
+  const badges = computeBadges(streak, totalPerfectDays, summaries);
+  const weeklyReport = computeWeeklyReport(summaries, streak);
 
   const overallPct = (() => {
     let t = 0, d = 0;
@@ -167,6 +174,55 @@ export default function HomePage() {
                 <div className="text-sm font-semibold text-glow-success-text">✓ Perfect day! 🎉</div>
                 <div className="text-xs text-[#4a8a4a] mt-1">You completed every routine today. You are glowing! 💜</div>
               </div>
+            )}
+
+            {/* Weekly report (Sundays only) */}
+            {weeklyReport && <WeeklyReport report={weeklyReport} />}
+
+            {/* Stats row */}
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              <Card>
+                <div className="text-[11px] text-glow-muted">Today&apos;s progress</div>
+                <div className="text-lg font-semibold text-glow-primary">{overallPct}%</div>
+                <div className="text-[11px] text-glow-muted">Across all routines</div>
+              </Card>
+              <Card>
+                <div className="text-[11px] text-glow-muted">Perfect days total</div>
+                <div className="text-lg font-semibold text-glow-primary">{totalPerfectDays}</div>
+                <div className="text-[11px] text-glow-muted">100% completion days</div>
+              </Card>
+            </div>
+
+            {/* 30-day grid */}
+            <Card className="mb-3">
+              <div className="text-[13px] font-medium text-glow-text mb-3">Last 30 days</div>
+              <StreakGrid summaries={summaries} />
+            </Card>
+
+            {/* Badges */}
+            <div className="mb-3">
+              <BadgeGrid badges={badges} />
+            </div>
+
+            {/* Recent history */}
+            {summaries.length > 0 && (
+              <>
+                <div className="flex items-center gap-2 mb-2 mx-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-glow-muted">Recent history</span>
+                  <div className="flex-1 h-px bg-glow-border" />
+                </div>
+                {summaries.slice(0, 14).map((s) => (
+                  <div key={s.date} className="flex items-center justify-between rounded-card border border-glow-border bg-white p-3 mb-2">
+                    <div className="text-[13px] font-medium text-glow-text">
+                      {new Date(s.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                    </div>
+                    <div className="flex-1 mx-3 h-[5px] overflow-hidden rounded bg-[#f0e6f5]">
+                      <div className="h-full rounded bg-glow-primary" style={{ width: `${s.completion_pct}%` }} />
+                    </div>
+                    <div className="text-[13px] font-semibold text-glow-primary">{s.completion_pct}%</div>
+                  </div>
+                ))}
+              </>
             )}
           </>
         )}
