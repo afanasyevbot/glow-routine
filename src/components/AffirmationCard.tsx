@@ -19,7 +19,7 @@ export function AffirmationCard() {
         ✦ Daily affirmation
       </div>
       <div className="text-base font-medium text-glow-text leading-relaxed">
-        {aff.icon}  {aff.text}
+        {aff.text}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
+import { PersistentAffirmation } from "@/components/PersistentAffirmation";
 import { AnalyticsInit } from "@/components/AnalyticsInit";
 import { UpdateToast } from "@/components/UpdateToast";
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <UpdateToast />
         <div className="mx-auto flex h-dvh max-w-app flex-col">
           <main className="flex flex-1 flex-col overflow-hidden">
+            <PersistentAffirmation />
             {children}
           </main>
           <BottomNav />

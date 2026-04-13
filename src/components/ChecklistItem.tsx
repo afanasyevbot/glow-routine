@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
+import { CategoryIcon } from "@/components/CategoryIcon";
 
 interface ChecklistItemProps {
   stepNum: number;
@@ -29,8 +30,8 @@ export function ChecklistItem({
         <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary shrink-0">
           {stepNum}
         </div>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg shrink-0 ${cat.bg}`}>
-          {cat.icon}
+        <div className={`flex h-10 w-10 items-center justify-center rounded-xl shrink-0 ${cat.bg}`}>
+          <CategoryIcon category={category} size={20} />
         </div>
         <div
           className="flex-1 min-w-0 cursor-pointer"

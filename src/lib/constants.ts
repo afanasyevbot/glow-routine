@@ -50,4 +50,15 @@ export const AFFIRMATIONS = [
   { icon: "🌷", text: "Showing up for your routine is showing up for yourself." },
   { icon: "💝", text: "You are loved, you are enough, you are more than enough." },
   { icon: "🔮", text: "Your future self is so proud of what you're doing right now." },
+  // Bible verses
+  { icon: "📖", text: "\"I can do all things through Christ who strengthens me.\" — Philippians 4:13" },
+  { icon: "🙏", text: "\"She is clothed with strength and dignity; she can laugh at the days to come.\" — Proverbs 31:25" },
+  { icon: "✝️", text: "\"The Lord your God is with you, the Mighty Warrior who saves.\" — Zephaniah 3:17" },
+  { icon: "🌟", text: "\"You are altogether beautiful, my darling; there is no flaw in you.\" — Song of Solomon 4:7" },
+  { icon: "💛", text: "\"For you created my inmost being; you knit me together in my mother's womb. I praise you because I am fearfully and wonderfully made.\" — Psalm 139:13-14" },
+  { icon: "🌄", text: "\"The Lord bless you and keep you; the Lord make his face shine on you and be gracious to you.\" — Numbers 6:24-25" },
+  { icon: "🕊️", text: "\"Cast all your anxiety on him because he cares for you.\" — 1 Peter 5:7" },
+  { icon: "🌿", text: "\"Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.\" — Joshua 1:9" },
+  { icon: "💜", text: "\"Trust in the Lord with all your heart and lean not on your own understanding.\" — Proverbs 3:5" },
+  { icon: "✨", text: "\"Your beauty should not come from outward adornment... Rather, it should be that of your inner self, the unfading beauty of a gentle and quiet spirit.\" — 1 Peter 3:3-4" },
 ];

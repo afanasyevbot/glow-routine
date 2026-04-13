@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback, Suspense } from "react";
+import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
@@ -11,6 +11,7 @@ import { ChecklistItem } from "@/components/ChecklistItem";
 import { AddItemModal } from "@/components/AddItemModal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FullScreenSparkle } from "@/components/ui/SparkleEffect";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
 import { isEveryOtherDayActive } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
@@ -43,6 +44,19 @@ function RoutinePageInner() {
   const tabItems = itemsByTab(activeTab);
   const eodActive = isEveryOtherDayActive();
   const progress = tabProgress(tabItems.filter((i) => i.frequency !== "every_other_day" || eodActive));
+
+  // Full-screen sparkle when tab reaches 100%
+  const [celebrate, setCelebrate] = useState(false);
+  const prevPctRef = useRef<number>(progress.pct);
+
+  useEffect(() => {
+    if (progress.total > 0 && progress.pct === 100 && prevPctRef.current < 100) {
+      setCelebrate(true);
+    }
+    prevPctRef.current = progress.pct;
+  }, [progress.pct, progress.total]);
+
+  const clearCelebrate = useCallback(() => setCelebrate(false), []);
 
   // Build set of completed tabs for the tab bar
   const completedTabs = new Set<Tab>(
@@ -127,13 +141,13 @@ function RoutinePageInner() {
           )}
         </div>
 
-        <div className="h-6" />
+        <div className="h-24" />
       </div>
 
       {/* FAB */}
       <button
         onClick={() => { setEditingItem(null); setModalOpen(true); }}
-        className="fixed bottom-24 right-4 z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-primary text-[26px] text-white shadow-lg active:scale-95 active:opacity-80"
+        className="fixed bottom-24 right-4 z-30 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-primary text-[26px] text-white shadow-lg active:scale-95 active:opacity-80"
         aria-label="Add item"
       >
         +
@@ -152,6 +166,8 @@ function RoutinePageInner() {
         defaultTab={activeTab}
         editItem={editingItem}
       />
+
+      <FullScreenSparkle active={celebrate} onDone={clearCelebrate} />
     </div>
   );
 }

@@ -6,7 +6,6 @@ import type { User } from "@supabase/supabase-js";
 import { useRoutine } from "@/hooks/useRoutine";
 import { useCheckIns } from "@/hooks/useCheckIns";
 import { useStreaks } from "@/hooks/useStreaks";
-import { AffirmationCard } from "@/components/AffirmationCard";
 import { SummaryCard } from "@/components/SummaryCard";
 import { WeekDots } from "@/components/WeekDots";
 import { Card } from "@/components/ui/Card";
@@ -26,12 +25,16 @@ function formatDate() {
 
 export default function HomePage() {
   const [userId, setUserId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
-      if (data.user) setUserId(data.user.id);
+      if (data.user) {
+        setUserId(data.user.id);
+        setUserEmail(data.user.email ?? null);
+      }
     });
   }, [supabase]);
 
@@ -79,9 +82,11 @@ export default function HomePage() {
       <div className="flex-1 overflow-y-auto px-3.5 scrollbar-none">
         <div className="h-3" />
 
-        <AffirmationCard />
-
-        <div className="h-3" />
+        {userEmail === "niccum08@gmail.com" && (
+          <div className="mb-3 rounded-2xl bg-gradient-to-r from-[#f5eef8] to-[#fbeaf0] border border-[#e0c8e0] p-4 text-center">
+            <div className="text-lg font-semibold text-glow-primary tracking-wide">Matthew Loves you! 🤍</div>
+          </div>
+        )}
 
         {routineError && (
           <button

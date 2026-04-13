@@ -1,5 +1,49 @@
 import { TABS, type Tab } from "@/lib/constants";
 
+const S = { width: 13, height: 13, viewBox: "0 0 20 20", fill: "none", stroke: "#a066a0", strokeWidth: "1.5", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+
+function TabIcon({ tab }: { tab: Tab }) {
+  switch (tab) {
+    case "am":
+      // Sunrise — half circle + rays
+      return (
+        <svg {...S}>
+          <path d="M3 13h14" />
+          <path d="M10 11a4 4 0 0 0-4-4" strokeOpacity="0" />
+          <path d="M6 13a4 4 0 0 1 8 0" />
+          <line x1="10" y1="4" x2="10" y2="6" />
+          <line x1="4.5" y1="6.5" x2="5.9" y2="7.9" />
+          <line x1="15.5" y1="6.5" x2="14.1" y2="7.9" />
+        </svg>
+      );
+    case "supp-am":
+      // Capsule + tiny sun dot above
+      return (
+        <svg {...S}>
+          <circle cx="10" cy="5" r="1.5" />
+          <rect x="3" y="10" width="14" height="5" rx="2.5" />
+          <line x1="10" y1="10" x2="10" y2="15" />
+        </svg>
+      );
+    case "supp-pm":
+      // Capsule + crescent moon above
+      return (
+        <svg {...S}>
+          <path d="M13 4a4 4 0 1 1-5.7 5.4A4 4 0 0 0 13 4z" />
+          <rect x="3" y="13" width="14" height="5" rx="2.5" />
+          <line x1="10" y1="13" x2="10" y2="18" />
+        </svg>
+      );
+    case "pm":
+      // Crescent moon
+      return (
+        <svg {...S}>
+          <path d="M17 12.79A9 9 0 0 1 7.21 3a7 7 0 1 0 9.79 9.79z" />
+        </svg>
+      );
+  }
+}
+
 interface SummaryCardProps {
   tab: Tab;
   done: number;
@@ -15,7 +59,10 @@ export function SummaryCard({ tab, done, total, pct, onClick }: SummaryCardProps
       onClick={onClick}
       className="rounded-xl border border-glow-border bg-white p-3 text-left active:opacity-75"
     >
-      <div className="text-[11px] text-glow-muted">{t.icon} {t.label}</div>
+      <div className="flex items-center gap-1.5 text-[11px] text-glow-muted mb-0.5">
+        <TabIcon tab={tab} />
+        {t.label}
+      </div>
       <div className="text-lg font-semibold text-glow-primary">{pct}%</div>
       <div className="text-[11px] text-glow-muted">{done} of {total} done</div>
       <div className="mt-2 h-[7px] overflow-hidden rounded bg-[#f0e6f5]">

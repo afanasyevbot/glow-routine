@@ -75,7 +75,7 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
           className="flex-1 rounded-xl border-[1.5px] border-[#e0d6e8] bg-white px-3 py-2.5 text-sm text-glow-text outline-none focus:border-glow-primary"
         >
           {Object.entries(CATEGORIES).map(([key, val]) => (
-            <option key={key} value={key}>{val.icon} {val.label}</option>
+            <option key={key} value={key}>{val.label}</option>
           ))}
         </select>
         <select
