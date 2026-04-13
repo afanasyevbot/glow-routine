@@ -87,7 +87,7 @@ export default function HomePage() {
       <div className="flex-1 overflow-y-auto px-3.5 scrollbar-none">
         <div className="h-3" />
 
-        {userEmail === "Lexiniccum8@gmail.com" && (
+        {userEmail?.toLowerCase().includes("niccum8@gmail.com") && (
           <div className="mb-3 rounded-2xl bg-gradient-to-r from-[#f5eef8] to-[#fbeaf0] border border-[#e0c8e0] p-4 text-center">
             <div className="text-lg font-semibold text-glow-primary tracking-wide">Matthew Loves you!</div>
           </div>
