@@ -15,6 +15,11 @@ export interface RoutineItem {
   step_order: number;
   is_active: boolean;
   created_at: string;
+  // Replenishment fields
+  started_at: string | null;
+  bottle_size_ml: number | null;
+  estimated_days: number | null;
+  purchase_url: string | null;
 }
 
 export async function getRoutineItems(supabase: SupabaseClient, userId: string) {

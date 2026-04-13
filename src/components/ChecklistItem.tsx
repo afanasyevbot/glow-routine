@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import ReplenishBadge from "@/components/ReplenishBadge";
+import type { ReplenishInfo } from "@/lib/db/replenishment";
 
 interface ChecklistItemProps {
   stepNum: number;
@@ -11,20 +13,25 @@ interface ChecklistItemProps {
   note?: string;
   completed: boolean;
   restDay?: boolean;
+  replenish?: ReplenishInfo;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onMarkStarted?: () => void;
 }
 
 export function ChecklistItem({
-  stepNum, name, category, dose, note, completed, restDay, onToggle, onEdit, onDelete,
+  stepNum, name, category, dose, note, completed, restDay,
+  replenish, onToggle, onEdit, onDelete, onMarkStarted,
 }: ChecklistItemProps) {
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const cat = CATEGORIES[category as keyof typeof CATEGORIES] || CATEGORIES.other;
 
+  const showLowAlert = replenish && (replenish.status === "low" || replenish.status === "critical");
+
   return (
-    <div className={`mb-2 overflow-hidden rounded-card border border-glow-border ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
+    <div className={`mb-2 overflow-hidden rounded-card border ${showLowAlert ? "border-amber-300" : "border-glow-border"} ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
       {/* Main row */}
       <div className="flex items-center gap-3 p-3">
         <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary shrink-0">
@@ -43,6 +50,21 @@ export function ChecklistItem({
           </div>
           {dose && <div className="text-xs text-glow-muted mt-0.5">{dose}</div>}
           {note && <div className="text-[11px] text-[#b088b0] mt-0.5 italic">{note}</div>}
+          {/* Replenishment badge */}
+          {replenish && (
+            <div className="mt-1">
+              {replenish.status === "unknown" && onMarkStarted ? (
+                <button
+                  onClick={(e) => { e.stopPropagation(); onMarkStarted(); }}
+                  className="text-[11px] text-glow-primary underline underline-offset-2"
+                >
+                  Start tracking supply
+                </button>
+              ) : (
+                <ReplenishBadge info={replenish} />
+              )}
+            </div>
+          )}
         </div>
         <button
           onClick={restDay ? undefined : onToggle}
@@ -69,6 +91,18 @@ export function ChecklistItem({
       {/* Expanded actions */}
       {expanded && (
         <div className="flex border-t border-glow-border">
+          {/* Mark started (only if not tracked yet) */}
+          {replenish?.status === "unknown" && onMarkStarted && (
+            <>
+              <button
+                onClick={() => { setExpanded(false); onMarkStarted(); }}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-emerald-600 active:bg-emerald-50 transition"
+              >
+                📦 Track supply
+              </button>
+              <div className="w-px bg-glow-border" />
+            </>
+          )}
           <button
             onClick={() => { setExpanded(false); onEdit(); }}
             className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-glow-primary active:bg-glow-primary-bg transition"

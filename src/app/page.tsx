@@ -7,6 +7,7 @@ import { useRoutine } from "@/hooks/useRoutine";
 import { useCheckIns } from "@/hooks/useCheckIns";
 import { useStreaks } from "@/hooks/useStreaks";
 import { SummaryCard } from "@/components/SummaryCard";
+import { ReplenishAlert } from "@/components/ReplenishAlert";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { WeekDots } from "@/components/WeekDots";
 import { Card } from "@/components/ui/Card";
@@ -139,6 +140,8 @@ export default function HomePage() {
               </div>
               <WeekDots days={weekData} />
             </Card>
+
+            <ReplenishAlert items={items} />
 
             {/* Summary grid */}
             <div className="grid grid-cols-2 gap-2 mb-3">

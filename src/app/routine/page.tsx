@@ -16,6 +16,7 @@ import { AffirmationCard } from "@/components/AffirmationCard";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
 import { isEveryOtherDayActive } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
+import { getReplenishInfo, markProductStarted } from "@/lib/db/replenishment";
 
 function autoSelectTab(): Tab {
   const h = new Date().getHours();
@@ -137,6 +138,7 @@ function RoutinePageInner() {
               </div>
               {tabItems.map((item, idx) => {
                 const isRestDay = item.frequency === "every_other_day" && !eodActive;
+                const replenish = getReplenishInfo(item);
                 return (
                   <ChecklistItem
                     key={item.id}
@@ -147,9 +149,14 @@ function RoutinePageInner() {
                     note={item.note}
                     completed={isCompleted(item.id)}
                     restDay={isRestDay}
+                    replenish={replenish}
                     onToggle={() => toggle(item.id)}
                     onEdit={() => { setEditingItem(item); setModalOpen(true); }}
                     onDelete={() => removeItem(item.id)}
+                    onMarkStarted={async () => {
+                      await markProductStarted(supabase, item.id);
+                      refetch();
+                    }}
                   />
                 );
               })}
