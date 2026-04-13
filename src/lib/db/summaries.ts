@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { todayKey } from "@/lib/date";
 
 export interface DailySummary {
   date: string;
@@ -26,14 +27,27 @@ export function computeDaySummary(totalItems: number, completedItems: number) {
  * Calculate streak from summaries (most recent first).
  * Summaries must be sorted by date DESC.
  * Checks for date gaps — a missing day breaks the streak.
+ *
+ * If today's entry exists but is not yet a perfect day (routine in progress),
+ * it is skipped so the previous streak is preserved while the user works
+ * through today's routine.
  */
 export function calculateStreak(summaries: { date: string; is_perfect_day: boolean }[]): number {
   if (summaries.length === 0) return 0;
 
+  // Skip today's entry if it's still in progress (not yet a perfect day).
+  // This prevents an incomplete day from zeroing out the user's existing streak.
+  const today = todayKey();
+  let startIndex = 0;
+  if (summaries[0].date === today && !summaries[0].is_perfect_day) {
+    startIndex = 1;
+  }
+
   let streak = 0;
   let expectedDate: string | null = null;
 
-  for (const s of summaries) {
+  for (let i = startIndex; i < summaries.length; i++) {
+    const s = summaries[i];
     // Check for date gap
     if (expectedDate !== null && s.date !== expectedDate) break;
     if (!s.is_perfect_day) break;
