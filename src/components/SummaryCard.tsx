@@ -17,10 +17,19 @@ function TabIcon({ tab }: { tab: Tab }) {
         </svg>
       );
     case "supp-am":
-      // Capsule + tiny sun dot above
+      // Capsule + sun with rays above
       return (
         <svg {...S}>
-          <circle cx="10" cy="5" r="1.5" />
+          {/* Sun */}
+          <circle cx="10" cy="5" r="2" />
+          <line x1="10" y1="1.5" x2="10" y2="2.5" />
+          <line x1="13.5" y1="5" x2="12.5" y2="5" />
+          <line x1="6.5" y1="5" x2="7.5" y2="5" />
+          <line x1="12.1" y1="2.4" x2="11.4" y2="3.1" />
+          <line x1="7.9" y1="2.4" x2="8.6" y2="3.1" />
+          <line x1="12.1" y1="7.6" x2="11.4" y2="6.9" />
+          <line x1="7.9" y1="7.6" x2="8.6" y2="6.9" />
+          {/* Capsule */}
           <rect x="3" y="10" width="14" height="5" rx="2.5" />
           <line x1="10" y1="10" x2="10" y2="15" />
         </svg>
