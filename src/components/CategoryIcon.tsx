@@ -49,12 +49,19 @@ export function CategoryIcon({ category, size = 20 }: CategoryIconProps) {
       );
 
     case "serum":
-      // Dropper / pipette
+      // Dropper bottle with pipette angled out and drop
       return (
-        <svg {...shared}>
-          <path d="M8 3h4" />
-          <path d="M9 3v8.5L7.5 14h5L11 11.5V3" />
-          <circle cx="10" cy="16.5" r="1.2" />
+        <svg {...shared} stroke="none">
+          {/* Bottle body */}
+          <rect x="5" y="10" width="8" height="8" rx="2" stroke={color} strokeWidth="1.5" />
+          {/* Bottle neck */}
+          <rect x="7" y="7.5" width="4" height="3" rx="0.8" stroke={color} strokeWidth="1.5" />
+          {/* Dropper angled out */}
+          <line x1="10" y1="7.5" x2="15.5" y2="2" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+          {/* Dropper grip */}
+          <rect x="15" y="0.5" width="3.5" height="2.5" rx="1" transform="rotate(-45 16.75 1.75)" stroke={color} strokeWidth="1.2" />
+          {/* Drop */}
+          <path d="M15.5 4.5c0 0-0.8 1-0.8 1.5a0.8 0.8 0 0 0 1.6 0c0-0.5-0.8-1.5-0.8-1.5z" fill={color} />
         </svg>
       );
 
@@ -96,11 +103,19 @@ export function CategoryIcon({ category, size = 20 }: CategoryIconProps) {
       );
 
     case "vitamin":
-      // Capsule — horizontal pill, split at center
+      // Diagonal two-tone capsule
       return (
-        <svg {...shared}>
-          <rect x="2" y="7.5" width="16" height="5" rx="2.5" />
-          <line x1="10" y1="7.5" x2="10" y2="12.5" />
+        <svg {...shared} stroke="none">
+          <g transform="rotate(-45 10 10)">
+            {/* Left half — soft green */}
+            <path d="M3 10a3 3 0 0 1 3-3h4v6H6a3 3 0 0 1-3-3z" fill="#7cb87c" />
+            {/* Right half — soft pink */}
+            <path d="M10 7h4a3 3 0 0 1 0 6h-4V7z" fill="#c084a8" />
+            {/* Outline */}
+            <rect x="3" y="7" width="14" height="6" rx="3" stroke={color} strokeWidth="1.3" fill="none" />
+            {/* Center divider */}
+            <line x1="10" y1="7" x2="10" y2="13" stroke={color} strokeWidth="1" />
+          </g>
         </svg>
       );
 
