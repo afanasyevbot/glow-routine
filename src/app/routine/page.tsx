@@ -32,9 +32,14 @@ function RoutinePageInner() {
   const [editingItem, setEditingItem] = useState<RoutineItem | null>(null);
   const supabase = createClient();
 
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
-      if (data.user) setUserId(data.user.id);
+      if (data.user) {
+        setUserId(data.user.id);
+        setUserEmail(data.user.email ?? null);
+      }
     });
   }, [supabase]);
 
@@ -83,6 +88,12 @@ function RoutinePageInner() {
       <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none" {...swipeHandlers}>
+        {userEmail === "niccum08@gmail.com" && (
+          <div className="mb-3 rounded-2xl bg-gradient-to-r from-[#f5eef8] to-[#fbeaf0] border border-[#e0c8e0] p-4 text-center">
+            <div className="text-lg font-semibold text-glow-primary tracking-wide">Matthew Loves you!</div>
+          </div>
+        )}
+
         <ProgressBar
           value={progress.pct}
           label={TABS[activeTab].label}
