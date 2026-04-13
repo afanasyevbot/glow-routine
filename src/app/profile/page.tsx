@@ -146,13 +146,13 @@ export default function ProfilePage() {
           <InviteFriend displayName={profile?.display_name || "Glow User"} />
         </Card>
 
-        {/* Push notifications toggle */}
+        {/* Push notifications + reminder time customization */}
         {push.supported && (
           <Card className="mb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-3">
               <div>
                 <div className="text-[13px] font-medium text-glow-text">Push Reminders</div>
-                <div className="text-xs text-glow-muted mt-0.5">AM & PM routine notifications</div>
+                <div className="text-xs text-glow-muted mt-0.5">Get notified to do your routine</div>
               </div>
               <button
                 onClick={push.toggle}
@@ -166,49 +166,58 @@ export default function ProfilePage() {
                 }`} />
               </button>
             </div>
+
+            {push.enabled && (
+              <div className="border-t border-[#f0eaf5] pt-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={profile?.reminder_am_enabled ?? false}
+                      onChange={(e) => update({ reminder_am_enabled: e.target.checked })}
+                      className="h-4 w-4 accent-glow-primary"
+                    />
+                    <span className="text-sm text-glow-text">Morning reminder</span>
+                  </label>
+                  <input
+                    type="time"
+                    defaultValue={profile?.reminder_am_time || "08:00"}
+                    onBlur={(e) => {
+                      if (e.target.value && e.target.value !== profile?.reminder_am_time) {
+                        update({ reminder_am_time: e.target.value });
+                      }
+                    }}
+                    disabled={!profile?.reminder_am_enabled}
+                    className="rounded-lg border border-[#e0d6e8] px-2 py-1 text-sm text-glow-text disabled:opacity-40 focus:outline-none focus:border-glow-primary"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={profile?.reminder_pm_enabled ?? false}
+                      onChange={(e) => update({ reminder_pm_enabled: e.target.checked })}
+                      className="h-4 w-4 accent-glow-primary"
+                    />
+                    <span className="text-sm text-glow-text">Evening reminder</span>
+                  </label>
+                  <input
+                    type="time"
+                    defaultValue={profile?.reminder_pm_time || "20:00"}
+                    onBlur={(e) => {
+                      if (e.target.value && e.target.value !== profile?.reminder_pm_time) {
+                        update({ reminder_pm_time: e.target.value });
+                      }
+                    }}
+                    disabled={!profile?.reminder_pm_enabled}
+                    className="rounded-lg border border-[#e0d6e8] px-2 py-1 text-sm text-glow-text disabled:opacity-40 focus:outline-none focus:border-glow-primary"
+                  />
+                </div>
+                <div className="text-[11px] text-glow-muted">Times are in your local timezone</div>
+              </div>
+            )}
           </Card>
         )}
-
-        {/* Notifications with time pickers */}
-        <Card className="mb-3">
-          <div className="text-[13px] font-medium text-glow-text mb-3">Reminders</div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={profile?.reminder_am_enabled ?? false}
-                onChange={(e) => update({ reminder_am_enabled: e.target.checked })}
-                className="h-5 w-5 accent-glow-primary"
-              />
-              <span className="text-sm text-glow-text">AM reminder</span>
-            </label>
-            <input
-              type="time"
-              value={profile?.reminder_am_time || "08:00"}
-              onChange={(e) => update({ reminder_am_time: e.target.value })}
-              disabled={!profile?.reminder_am_enabled}
-              className="rounded-lg border border-[#e0d6e8] px-2 py-1 text-sm text-glow-text disabled:opacity-40"
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={profile?.reminder_pm_enabled ?? false}
-                onChange={(e) => update({ reminder_pm_enabled: e.target.checked })}
-                className="h-5 w-5 accent-glow-primary"
-              />
-              <span className="text-sm text-glow-text">PM reminder</span>
-            </label>
-            <input
-              type="time"
-              value={profile?.reminder_pm_time || "20:00"}
-              onChange={(e) => update({ reminder_pm_time: e.target.value })}
-              disabled={!profile?.reminder_pm_enabled}
-              className="rounded-lg border border-[#e0d6e8] px-2 py-1 text-sm text-glow-text disabled:opacity-40"
-            />
-          </div>
-        </Card>
 
         {/* Data & Privacy */}
         <Card className="mb-3">
