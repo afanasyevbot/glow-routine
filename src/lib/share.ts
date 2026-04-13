@@ -1,12 +1,9 @@
 import type { RoutineItem } from "@/lib/db/routines";
 import { CATEGORIES, TABS, TAB_KEYS } from "@/lib/constants";
 
-// ── Canvas helpers ──
+// ── Canvas helpers ────────────────────────────────────────────────────────────
 
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number, y: number, w: number, h: number, r: number,
-) {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.lineTo(x + w - r, y);
@@ -20,11 +17,11 @@ function roundRect(
   ctx.closePath();
 }
 
-function drawSparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string) {
+function drawSparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string, alpha = 1) {
   ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
   ctx.beginPath();
-  // 4-point star
   ctx.moveTo(cx, cy - size);
   ctx.quadraticCurveTo(cx + size * 0.15, cy - size * 0.15, cx + size, cy);
   ctx.quadraticCurveTo(cx + size * 0.15, cy + size * 0.15, cx, cy + size);
@@ -34,7 +31,27 @@ function drawSparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, size
   ctx.restore();
 }
 
-// ── Main renderer ──
+function drawDiamondGrid(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  ctx.save();
+  ctx.globalAlpha = 0.025;
+  ctx.strokeStyle = "#7b3f9e";
+  ctx.lineWidth = 1;
+  const spacing = 60;
+  for (let x = 0; x < W + spacing; x += spacing) {
+    for (let yy = 0; yy < H + spacing; yy += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(x, yy - spacing / 2);
+      ctx.lineTo(x + spacing / 2, yy);
+      ctx.lineTo(x, yy + spacing / 2);
+      ctx.lineTo(x - spacing / 2, yy);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ── Main renderer ─────────────────────────────────────────────────────────────
 
 export async function renderRoutineCard(
   displayName: string,
@@ -42,218 +59,295 @@ export async function renderRoutineCard(
   streak: number,
 ): Promise<Blob> {
   const W = 1080;
-  const PAD = 72;
+  const PAD = 64;
   const INNER = W - PAD * 2;
 
-  // Pre-calculate height based on content
   const tabGroups = TAB_KEYS
-    .map((tab) => ({
-      tab,
-      items: items.filter((i) => i.tab === tab && i.is_active),
-    }))
+    .map((tab) => ({ tab, items: items.filter((i) => i.tab === tab && i.is_active) }))
     .filter((g) => g.items.length > 0);
 
-  let contentH = 0;
-  contentH += 380; // header area (logo, name, streak)
+  let contentH = 440; // header
   for (const g of tabGroups) {
-    contentH += 80; // tab header + divider
-    contentH += g.items.length * 72; // items
-    contentH += 40; // spacing
+    contentH += 90 + g.items.length * 76 + 48;
   }
-  contentH += 160; // footer area
+  contentH += 180; // footer
 
-  const H = Math.max(1400, contentH);
-
+  const H = Math.max(1500, contentH);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // ── Background ──
-  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, "#faf5fc");
-  bgGrad.addColorStop(0.4, "#f8f0f8");
-  bgGrad.addColorStop(0.7, "#fdf0f4");
-  bgGrad.addColorStop(1, "#fef5f0");
+  // ── Background: deep rich gradient ──────────────────────────────────────────
+  const bgGrad = ctx.createLinearGradient(0, 0, W * 0.6, H);
+  bgGrad.addColorStop(0,   "#1a0a2e");  // deep indigo
+  bgGrad.addColorStop(0.3, "#2d1152");  // rich purple
+  bgGrad.addColorStop(0.65,"#4a1a5e");  // plum
+  bgGrad.addColorStop(1,   "#1e0a20");  // near-black purple
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle decorative circles (watermark style)
-  ctx.globalAlpha = 0.06;
-  ctx.fillStyle = "#a066a0";
-  ctx.beginPath();
-  ctx.arc(W - 60, 180, 200, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(80, H - 200, 160, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  // Subtle texture overlay
+  drawDiamondGrid(ctx, W, H);
 
-  // Decorative sparkles
-  drawSparkle(ctx, 160, 100, 14, "#d4a0d4");
-  drawSparkle(ctx, 200, 130, 8, "#e0c0d0");
-  drawSparkle(ctx, 920, 160, 12, "#d4a0d4");
-  drawSparkle(ctx, 880, 120, 7, "#e0c0d0");
-  drawSparkle(ctx, W - 120, H - 140, 10, "#d4a0d4");
-  drawSparkle(ctx, 140, H - 100, 8, "#e0c0d0");
+  // Large decorative orbs
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  const orb1 = ctx.createRadialGradient(W * 0.85, H * 0.08, 0, W * 0.85, H * 0.08, 320);
+  orb1.addColorStop(0, "#e040fb");
+  orb1.addColorStop(1, "transparent");
+  ctx.fillStyle = orb1;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
 
-  // ── Top accent bar ──
+  ctx.save();
+  ctx.globalAlpha = 0.1;
+  const orb2 = ctx.createRadialGradient(W * 0.1, H * 0.75, 0, W * 0.1, H * 0.75, 280);
+  orb2.addColorStop(0, "#ff80ab");
+  orb2.addColorStop(1, "transparent");
+  ctx.fillStyle = orb2;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = 0.07;
+  const orb3 = ctx.createRadialGradient(W * 0.5, H * 0.4, 0, W * 0.5, H * 0.4, 400);
+  orb3.addColorStop(0, "#ce93d8");
+  orb3.addColorStop(1, "transparent");
+  ctx.fillStyle = orb3;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Gold sparkles scattered
+  const sparkles = [
+    [130, 90, 18, "#ffd700", 0.9],
+    [190, 145, 9, "#ffe082", 0.6],
+    [110, 160, 6, "#ffd700", 0.4],
+    [940, 70, 16, "#ffd700", 0.85],
+    [890, 130, 10, "#ffe082", 0.5],
+    [970, 155, 7, "#ffd700", 0.4],
+    [W - 100, H * 0.45, 12, "#ffd700", 0.5],
+    [80, H * 0.6, 9, "#ffe082", 0.45],
+    [W - 160, H - 180, 14, "#ffd700", 0.7],
+    [140, H - 120, 8, "#ffe082", 0.5],
+    [W * 0.5, 55, 7, "#ffd700", 0.4],
+    [W * 0.3, H * 0.85, 10, "#ffe082", 0.35],
+  ];
+  for (const [x, y, s, c, a] of sparkles) {
+    drawSparkle(ctx, x as number, y as number, s as number, c as string, a as number);
+  }
+
+  // ── Top accent bar: gold gradient ───────────────────────────────────────────
   const barGrad = ctx.createLinearGradient(0, 0, W, 0);
-  barGrad.addColorStop(0, "#c084a8");
-  barGrad.addColorStop(1, "#a066a0");
+  barGrad.addColorStop(0, "#b8860b");
+  barGrad.addColorStop(0.3, "#ffd700");
+  barGrad.addColorStop(0.6, "#ffe082");
+  barGrad.addColorStop(1, "#b8860b");
   ctx.fillStyle = barGrad;
-  ctx.fillRect(0, 0, W, 6);
+  ctx.fillRect(0, 0, W, 5);
 
-  // ── Header ──
-  let y = 80;
+  // ── Header ──────────────────────────────────────────────────────────────────
+  let y = 70;
 
-  // App name
-  ctx.fillStyle = "#a066a0";
-  ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  // App name — spaced letters, gold
+  const appNameGrad = ctx.createLinearGradient(0, y - 20, W, y);
+  appNameGrad.addColorStop(0, "#ffd700");
+  appNameGrad.addColorStop(0.5, "#ffe082");
+  appNameGrad.addColorStop(1, "#ffd700");
+  ctx.fillStyle = appNameGrad;
+  ctx.font = "600 17px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.textAlign = "center";
-  ctx.letterSpacing = "8px";
+  ctx.letterSpacing = "10px";
   ctx.fillText("G  L  O  W     R  O  U  T  I  N  E", W / 2, y);
   ctx.letterSpacing = "0px";
-  y += 50;
+  y += 44;
 
-  // Divider line
-  ctx.strokeStyle = "#e0c8e0";
-  ctx.lineWidth = 1.5;
+  // Thin gold rule
+  const lineGrad = ctx.createLinearGradient(PAD + 160, 0, W - PAD - 160, 0);
+  lineGrad.addColorStop(0, "transparent");
+  lineGrad.addColorStop(0.3, "#ffd700");
+  lineGrad.addColorStop(0.7, "#ffd700");
+  lineGrad.addColorStop(1, "transparent");
+  ctx.strokeStyle = lineGrad;
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(PAD + 200, y);
-  ctx.lineTo(W - PAD - 200, y);
+  ctx.moveTo(PAD + 160, y);
+  ctx.lineTo(W - PAD - 160, y);
   ctx.stroke();
-  y += 50;
+  y += 48;
 
-  // User name
-  ctx.fillStyle = "#1c1c1e";
-  ctx.font = "700 42px -apple-system, BlinkMacSystemFont, sans-serif";
+  // User name — white, bold serif feel
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 54px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillText(displayName, W / 2, y);
-  y += 40;
+  y += 44;
 
-  // Subtitle
-  ctx.fillStyle = "#8e8e93";
-  ctx.font = "400 24px -apple-system, BlinkMacSystemFont, sans-serif";
+  // Subtitle — muted lavender
+  ctx.fillStyle = "#c4a8d4";
+  ctx.font = "300 26px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillText("daily skincare + vitamin routine", W / 2, y);
-  y += 60;
+  y += 56;
 
-  // Streak badge — pill shape
+  // Streak badge — gold pill
   if (streak > 0) {
-    const streakText = `${streak} day streak`;
+    const emoji = streak >= 30 ? "🔥" : streak >= 7 ? "✨" : "💜";
+    const streakText = `${emoji}  ${streak} day streak`;
     ctx.font = "600 26px -apple-system, BlinkMacSystemFont, sans-serif";
-    const streakW = ctx.measureText(streakText).width + 60;
-    const pillX = (W - streakW) / 2;
-    const pillY = y - 28;
-    const pillH = 44;
+    const tw = ctx.measureText(streakText).width + 72;
+    const px = (W - tw) / 2;
+    const py = y - 30;
+    const ph = 48;
 
-    // Pill background
-    const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX + streakW, pillY);
-    pillGrad.addColorStop(0, "#a066a0");
-    pillGrad.addColorStop(1, "#c084a8");
+    // Gold pill
+    const pillGrad = ctx.createLinearGradient(px, py, px + tw, py + ph);
+    pillGrad.addColorStop(0, "#b8860b");
+    pillGrad.addColorStop(0.4, "#ffd700");
+    pillGrad.addColorStop(0.6, "#ffe082");
+    pillGrad.addColorStop(1, "#b8860b");
     ctx.fillStyle = pillGrad;
-    roundRect(ctx, pillX, pillY, streakW, pillH, pillH / 2);
+    roundRect(ctx, px, py, tw, ph, ph / 2);
     ctx.fill();
 
-    // Pill text
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(streakText, W / 2, y + 2);
-    y += 60;
+    ctx.fillStyle = "#1a0a2e";
+    ctx.fillText(streakText, W / 2, y + 3);
+    y += 68;
   }
-  y += 20;
+  y += 24;
 
-  // ── Routine sections ──
+  // ── Routine sections ─────────────────────────────────────────────────────────
   ctx.textAlign = "left";
+
+  const catColors: Record<string, string> = {
+    cleanser:    "#60b4f0",
+    toner:       "#4dc490",
+    serum:       "#b09aee",
+    treatment:   "#7ac080",
+    moisturizer: "#f0a050",
+    spf:         "#f07090",
+    vitamin:     "#e080d0",
+    other:       "#b0a0b8",
+  };
 
   for (const group of tabGroups) {
     const tabInfo = TABS[group.tab];
+    const cardH = 80 + group.items.length * 76;
 
-    // Tab section card background
-    const cardH = 70 + group.items.length * 72;
-    roundRect(ctx, PAD, y, INNER, cardH, 24);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+    // Frosted glass card
+    ctx.save();
+    ctx.globalAlpha = 0.13;
+    roundRect(ctx, PAD, y, INNER, cardH, 28);
+    ctx.fillStyle = "#ffffff";
     ctx.fill();
-    ctx.strokeStyle = "#ecdcec";
-    ctx.lineWidth = 1.5;
+    ctx.restore();
+
+    // Card border — subtle gold
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 1;
+    roundRect(ctx, PAD, y, INNER, cardH, 28);
     ctx.stroke();
+    ctx.restore();
 
-    // Tab header
-    y += 44;
-    ctx.fillStyle = "#a066a0";
-    ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(tabInfo.label, PAD + 32, y);
+    // Tab label — white bold
+    y += 46;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 30px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(tabInfo.label, PAD + 36, y);
 
-    // Tab header accent dot
-    const labelW = ctx.measureText(tabInfo.label).width;
-    ctx.fillStyle = "#c084a8";
+    // Gold accent dot
+    const lw = ctx.measureText(tabInfo.label).width;
+    const dotGrad = ctx.createRadialGradient(
+      PAD + 36 + lw + 18, y - 9, 0,
+      PAD + 36 + lw + 18, y - 9, 7
+    );
+    dotGrad.addColorStop(0, "#ffe082");
+    dotGrad.addColorStop(1, "#b8860b");
+    ctx.fillStyle = dotGrad;
     ctx.beginPath();
-    ctx.arc(PAD + 32 + labelW + 16, y - 8, 5, 0, Math.PI * 2);
+    ctx.arc(PAD + 36 + lw + 18, y - 9, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    y += 14;
+    y += 10;
 
-    // Divider
-    ctx.strokeStyle = "#f0e6f5";
+    // Divider — faint gold
+    ctx.save();
+    ctx.globalAlpha = 0.2;
+    ctx.strokeStyle = "#ffd700";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(PAD + 32, y);
-    ctx.lineTo(W - PAD - 32, y);
+    ctx.moveTo(PAD + 36, y);
+    ctx.lineTo(W - PAD - 36, y);
     ctx.stroke();
-    y += 12;
+    ctx.restore();
+    y += 18;
 
     // Items
     for (const item of group.items) {
       const cat = CATEGORIES[item.category as keyof typeof CATEGORIES] || CATEGORIES.other;
-      y += 42;
+      y += 44;
 
-      // Category dot
-      const catColors: Record<string, string> = {
-        cleanser: "#4a90c4",
-        toner: "#3da870",
-        serum: "#7c66c0",
-        treatment: "#5a9050",
-        moisturizer: "#c4822a",
-        spf: "#c05070",
-        vitamin: "#a066a0",
-        other: "#907090",
-      };
-      ctx.fillStyle = catColors[item.category] || "#907090";
+      // Colored dot with glow
+      const dotColor = catColors[item.category] || "#b0a0b8";
+      ctx.save();
+      ctx.shadowColor = dotColor;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = dotColor;
       ctx.beginPath();
-      ctx.arc(PAD + 48, y - 10, 6, 0, Math.PI * 2);
+      ctx.arc(PAD + 52, y - 10, 7, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Item name
-      ctx.fillStyle = "#1c1c1e";
-      ctx.font = "500 26px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText(item.name, PAD + 68, y);
+      // Item name — white
+      ctx.fillStyle = "#f0eaf8";
+      ctx.font = "500 27px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(item.name, PAD + 74, y);
 
-      // Dose / category label on the right
+      // Right label — muted lavender
       const rightText = item.dose || cat.label;
-      ctx.fillStyle = "#8e8e93";
+      ctx.fillStyle = "#9980b0";
       ctx.font = "400 22px -apple-system, BlinkMacSystemFont, sans-serif";
-      const rightW = ctx.measureText(rightText).width;
-      ctx.fillText(rightText, W - PAD - 32 - rightW, y);
+      const rw = ctx.measureText(rightText).width;
+      ctx.fillText(rightText, W - PAD - 36 - rw, y);
 
-      y += 30;
+      y += 32;
     }
-    y += 40;
+    y += 48;
   }
 
-  y += 30;
+  y += 20;
 
-  // ── Footer ──
-  // Bottom divider
-  ctx.strokeStyle = "#e0c8e0";
+  // ── Footer ───────────────────────────────────────────────────────────────────
+  // Gold rule
+  ctx.save();
+  const footerLine = ctx.createLinearGradient(PAD + 160, 0, W - PAD - 160, 0);
+  footerLine.addColorStop(0, "transparent");
+  footerLine.addColorStop(0.3, "#ffd700");
+  footerLine.addColorStop(0.7, "#ffd700");
+  footerLine.addColorStop(1, "transparent");
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = footerLine;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(PAD + 200, y);
-  ctx.lineTo(W - PAD - 200, y);
+  ctx.moveTo(PAD + 160, y);
+  ctx.lineTo(W - PAD - 160, y);
   ctx.stroke();
-  y += 50;
+  ctx.restore();
+  y += 52;
 
+  // Tagline — italic, lavender
   ctx.textAlign = "center";
-  ctx.fillStyle = "#c084a8";
-  ctx.font = "italic 400 26px Georgia, serif";
+  ctx.fillStyle = "#c4a8d4";
+  ctx.font = "italic 300 28px Georgia, 'Times New Roman', serif";
   ctx.fillText("glow from the inside out", W / 2, y);
+
+  // Bottom sparkle
+  drawSparkle(ctx, W - 130, y + 10, 10, "#ffd700", 0.7);
+  drawSparkle(ctx, 130, y + 5, 8, "#ffd700", 0.5);
+
+  // Bottom gold bar
+  ctx.fillStyle = barGrad;
+  ctx.fillRect(0, H - 5, W, 5);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob!), "image/png");
@@ -267,16 +361,15 @@ export async function shareRoutineCard(blob: Blob, displayName: string): Promise
     try {
       await navigator.share({
         title: "My GLOW Routine",
-        text: `Check out ${displayName}'s skincare routine!`,
+        text: `Check out ${displayName}'s skincare routine! ✨`,
         files: [file],
       });
       return true;
     } catch {
-      // User cancelled share — fall through to download
+      // cancelled
     }
   }
 
-  // Fallback: download
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
