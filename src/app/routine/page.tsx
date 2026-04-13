@@ -87,6 +87,10 @@ function RoutinePageInner() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
+        <div className="text-[25px] font-bold text-glow-text">Routine</div>
+        <div className="text-xs text-glow-muted mt-0.5">Your daily steps</div>
+      </div>
       <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
 
       <div className="shrink-0 px-3.5 pt-3">
