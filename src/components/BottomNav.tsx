@@ -72,7 +72,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="flex shrink-0 justify-around border-t border-glow-border-strong bg-white pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-2"
+      className="flex shrink-0 justify-around border-t border-glow-border-strong bg-white pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3"
       aria-label="Main navigation"
     >
       {NAV_ITEMS.map((item) => {
@@ -84,7 +84,7 @@ export function BottomNav() {
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className="flex flex-col items-center justify-center border-none bg-none px-2 py-1 active:opacity-60 relative"
+            className="flex flex-col items-center justify-center border-none bg-none px-3 py-2 active:opacity-60 relative"
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
