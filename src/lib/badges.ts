@@ -1,3 +1,4 @@
+/** Badge definitions for milestone tracking */
 export interface BadgeDef {
   id: string;
   name: string;
