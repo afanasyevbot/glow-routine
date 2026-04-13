@@ -2,15 +2,21 @@
 import { useState } from "react";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
+import { useRoutine } from "@/hooks/useRoutine";
+import { useStreaks } from "@/hooks/useStreaks";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { AffirmationCard } from "@/components/AffirmationCard";
+import { ShareCard } from "@/components/ShareCard";
+import { InviteFriend } from "@/components/InviteFriend";
 import { SKIN_TYPES, SKIN_CONCERNS } from "@/lib/constants";
 
 export default function ProfilePage() {
-  const { profile, update, loading } = useProfile();
+  const { profile, userId, update, loading } = useProfile();
   const { signOut } = useAuth();
+  const { items } = useRoutine(userId);
+  const { streak } = useStreaks(userId);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -119,6 +125,23 @@ export default function ProfilePage() {
               );
             })}
           </div>
+        </Card>
+
+        {/* Share & Invite */}
+        <Card className="mb-3">
+          <div className="text-[13px] font-medium text-glow-text mb-1">Share Your Routine</div>
+          <div className="text-xs text-glow-muted mb-3">Generate a pretty card to share with friends</div>
+          <ShareCard
+            displayName={profile?.display_name || "Glow User"}
+            items={items}
+            streak={streak}
+          />
+        </Card>
+
+        <Card className="mb-3">
+          <div className="text-[13px] font-medium text-glow-text mb-1">Invite a Friend</div>
+          <div className="text-xs text-glow-muted mb-3">Share your glow-up journey together</div>
+          <InviteFriend displayName={profile?.display_name || "Glow User"} />
         </Card>
 
         {/* Notifications with time pickers */}
