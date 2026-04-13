@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     // ── Routine context ────────────────────────────────────────────────────────
     const { data: routineItems } = await supabase
       .from("routine_items")
-      .select("name, category, tab, dose, note")
+      .select("name, category, tab, dose")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .order("tab")
@@ -122,7 +122,8 @@ You know their routine, so be specific. Don't give generic advice when you can r
           }
 
           controller.enqueue(encoder.encode(`\n\n<!--remaining:${remaining}-->`));
-        } catch {
+        } catch (streamErr) {
+          console.error("Chat stream error:", streamErr);
           controller.enqueue(encoder.encode("\n\nSorry, something went wrong. Please try again."));
         } finally {
           controller.close();
