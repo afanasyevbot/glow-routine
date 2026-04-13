@@ -56,8 +56,8 @@ function NavIcon({ id, active }: { id: string; active: boolean }) {
 const NAV_ITEMS = [
   { path: "/", id: "home", label: "Home" },
   { path: "/routine", id: "routine", label: "Routine" },
+  { path: "/journal", id: "journal", label: "Journal" },
   { path: "/chat", id: "chat", label: "Advisor" },
-  { path: "/streaks", id: "streaks", label: "Streaks" },
   { path: "/profile", id: "profile", label: "Profile" },
 ] as const;
 
