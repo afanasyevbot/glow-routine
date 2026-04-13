@@ -7,7 +7,11 @@ import { Card } from "@/components/ui/Card";
 import { WeekDots } from "@/components/WeekDots";
 import { StreakGrid } from "@/components/StreakGrid";
 import { AffirmationCard } from "@/components/AffirmationCard";
+import { BadgeGrid } from "@/components/BadgeGrid";
+import { WeeklyReport } from "@/components/WeeklyReport";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { computeBadges } from "@/lib/badges";
+import { computeWeeklyReport } from "@/lib/weekly-report";
 
 export default function StreaksPage() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -21,6 +25,8 @@ export default function StreaksPage() {
 
   const { streak, summaries, totalPerfectDays, getWeekData, loading } = useStreaks(userId);
   const weekData = getWeekData();
+  const badges = computeBadges(streak, totalPerfectDays, summaries);
+  const weeklyReport = computeWeeklyReport(summaries, streak);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -42,6 +48,9 @@ export default function StreaksPage() {
           </>
         ) : (
           <>
+            {/* Weekly report (Sundays only) */}
+            {weeklyReport && <WeeklyReport report={weeklyReport} />}
+
             {/* Streak card */}
             <Card className="mb-3">
               <div className="flex items-center justify-between mb-3">
@@ -75,6 +84,11 @@ export default function StreaksPage() {
               <div className="text-[13px] font-medium text-glow-text mb-3">Last 30 days</div>
               <StreakGrid summaries={summaries} />
             </Card>
+
+            {/* Badges */}
+            <div className="mb-3">
+              <BadgeGrid badges={badges} />
+            </div>
 
             {/* Recent history */}
             {summaries.length > 0 && (

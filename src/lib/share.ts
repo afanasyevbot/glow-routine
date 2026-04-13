@@ -1,5 +1,5 @@
 import type { RoutineItem } from "@/lib/db/routines";
-import { CATEGORIES, TABS, type Tab, TAB_KEYS } from "@/lib/constants";
+import { CATEGORIES, TABS, TAB_KEYS } from "@/lib/constants";
 
 // ── Canvas helpers ──
 

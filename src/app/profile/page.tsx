@@ -10,6 +10,7 @@ import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { ShareCard } from "@/components/ShareCard";
 import { InviteFriend } from "@/components/InviteFriend";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { SKIN_TYPES, SKIN_CONCERNS } from "@/lib/constants";
 
 export default function ProfilePage() {
@@ -17,6 +18,7 @@ export default function ProfilePage() {
   const { signOut } = useAuth();
   const { items } = useRoutine(userId);
   const { streak } = useStreaks(userId);
+  const push = usePushNotifications();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -143,6 +145,29 @@ export default function ProfilePage() {
           <div className="text-xs text-glow-muted mb-3">Share your glow-up journey together</div>
           <InviteFriend displayName={profile?.display_name || "Glow User"} />
         </Card>
+
+        {/* Push notifications toggle */}
+        {push.supported && (
+          <Card className="mb-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-[13px] font-medium text-glow-text">Push Reminders</div>
+                <div className="text-xs text-glow-muted mt-0.5">AM & PM routine notifications</div>
+              </div>
+              <button
+                onClick={push.toggle}
+                disabled={push.loading}
+                className={`relative w-12 h-7 rounded-full transition-colors ${
+                  push.enabled ? "bg-glow-primary" : "bg-gray-300"
+                }`}
+              >
+                <div className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                  push.enabled ? "left-6" : "left-1"
+                }`} />
+              </button>
+            </div>
+          </Card>
+        )}
 
         {/* Notifications with time pickers */}
         <Card className="mb-3">
