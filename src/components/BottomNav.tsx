@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 
-const S = { w: "20", h: "20", vb: "0 0 24 24", sw: "2", lc: "round" as const, lj: "round" as const };
+const S = { w: "24", h: "24", vb: "0 0 24 24", sw: "2", lc: "round" as const, lj: "round" as const };
 
 function NavIcon({ id, active }: { id: string; active: boolean }) {
   const c = active ? "#a066a0" : "#8e8e93";
@@ -72,7 +72,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="flex shrink-0 justify-around border-t border-glow-border-strong bg-white pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3"
+      className="flex shrink-0 justify-around border-t border-glow-border-strong bg-white pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-4"
       aria-label="Main navigation"
     >
       {NAV_ITEMS.map((item) => {
@@ -84,7 +84,7 @@ export function BottomNav() {
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className="flex flex-col items-center justify-center border-none bg-none px-3 py-2 active:opacity-60 relative"
+            className="flex flex-col items-center justify-center border-none bg-none px-3 py-2 min-w-[52px] active:opacity-60 relative"
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
