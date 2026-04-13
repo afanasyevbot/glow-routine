@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Fetch profiles for all subscribed users in one query
-  const userIds = [...new Set(subscriptions.map((s) => s.user_id))];
+  const userIds = Array.from(new Set(subscriptions.map((s) => s.user_id)));
   const { data: profileRows } = await supabase
     .from("profiles")
     .select("id, display_name")
