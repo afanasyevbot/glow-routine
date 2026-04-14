@@ -71,7 +71,7 @@ export default function HistoryPage() {
       .eq("is_active", true)
       .order("tab")
       .order("step_order")
-      .then(({ data }) => setItems((data as RoutineItem[]) ?? []));
+      .then(({ data }: { data: RoutineItem[] | null }) => setItems(data ?? []));
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load check-ins for selected date
@@ -83,8 +83,8 @@ export default function HistoryPage() {
       .select("id, routine_item_id, date, completed")
       .eq("user_id", userId)
       .eq("date", selectedDate)
-      .then(({ data }) => {
-        setCheckIns((data as CheckIn[]) ?? []);
+      .then(({ data }: { data: CheckIn[] | null }) => {
+        setCheckIns(data ?? []);
         setLoading(false);
       });
   }, [userId, selectedDate]); // eslint-disable-line react-hooks/exhaustive-deps
