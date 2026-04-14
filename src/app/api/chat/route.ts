@@ -35,7 +35,7 @@ async function checkRateLimit(userId: string, limit: number): Promise<{ allowed:
 // ── Anthropic client ───────────────────────────────────────────────────────────
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-const MODEL           = "claude-3-5-sonnet-20241022";
+const MODEL           = "claude-haiku-4-5-20251001";
 const MAX_OUTPUT_TOKENS = 400;
 
 // ── POST /api/chat ─────────────────────────────────────────────────────────────
