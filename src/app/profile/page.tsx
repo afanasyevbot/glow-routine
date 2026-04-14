@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { useRoutine } from "@/hooks/useRoutine";
@@ -21,6 +21,15 @@ export default function ProfilePage() {
   const push = usePushNotifications();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Auto-detect and save timezone so push notifications fire at the correct local time
+  useEffect(() => {
+    if (profile && !profile.timezone) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz) update({ timezone: tz });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.id]);
 
   const handleDeleteAccount = async () => {
     setDeleting(true);
@@ -184,7 +193,7 @@ export default function ProfilePage() {
                     defaultValue={profile?.reminder_am_time || "08:00"}
                     onBlur={(e) => {
                       if (e.target.value && e.target.value !== profile?.reminder_am_time) {
-                        update({ reminder_am_time: e.target.value });
+                        update({ reminder_am_time: e.target.value, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
                       }
                     }}
                     disabled={!profile?.reminder_am_enabled}
@@ -206,7 +215,7 @@ export default function ProfilePage() {
                     defaultValue={profile?.reminder_pm_time || "20:00"}
                     onBlur={(e) => {
                       if (e.target.value && e.target.value !== profile?.reminder_pm_time) {
-                        update({ reminder_pm_time: e.target.value });
+                        update({ reminder_pm_time: e.target.value, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
                       }
                     }}
                     disabled={!profile?.reminder_pm_enabled}
