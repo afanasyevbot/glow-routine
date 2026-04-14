@@ -13,17 +13,23 @@ const hasRedis = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_RE
 async function checkRateLimit(userId: string, limit: number): Promise<{ allowed: boolean; remaining: number }> {
   if (!hasRedis) return { allowed: true, remaining: limit }; // no Redis = no limiting
 
-  const { Ratelimit } = await import("@upstash/ratelimit");
-  const { Redis }     = await import("@upstash/redis");
+  try {
+    const { Ratelimit } = await import("@upstash/ratelimit");
+    const { Redis }     = await import("@upstash/redis");
 
-  const ratelimit = new Ratelimit({
-    redis: Redis.fromEnv(),
-    limiter: Ratelimit.slidingWindow(limit, "1 d"),
-    prefix: "glow:chat",
-  });
+    const ratelimit = new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(limit, "1 d"),
+      prefix: "glow:chat",
+    });
 
-  const { success, remaining } = await ratelimit.limit(userId);
-  return { allowed: success, remaining };
+    const { success, remaining } = await ratelimit.limit(userId);
+    return { allowed: success, remaining };
+  } catch (err) {
+    // Redis misconfigured — degrade gracefully, allow the request
+    console.warn("[chat] Redis rate limit unavailable, skipping:", err);
+    return { allowed: true, remaining: limit };
+  }
 }
 
 // ── Anthropic client ───────────────────────────────────────────────────────────
