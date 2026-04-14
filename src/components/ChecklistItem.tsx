@@ -48,6 +48,7 @@ export function ChecklistItem({
             {name}
             {restDay && <span className="ml-1.5 inline-block rounded-full bg-[#f0e6f5] px-2 py-0.5 text-[10px] font-semibold text-glow-primary align-middle">Rest day</span>}
           </div>
+          {restDay && <div className="text-[11px] text-glow-muted mt-0.5">Skip today · every other day</div>}
           {dose && <div className="text-xs text-glow-muted mt-0.5">{dose}</div>}
           {note && <div className="text-[11px] text-[#b088b0] mt-0.5 italic">{note}</div>}
           {/* Replenishment badge */}

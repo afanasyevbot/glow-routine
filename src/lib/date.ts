@@ -24,3 +24,21 @@ export function isEveryOtherDayActive(): boolean {
   const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86400000);
   return dayOfYear % 2 === 0;
 }
+
+export function formatDateFull(dateStr: string): string {
+  return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", {
+    weekday: "long", month: "long", day: "numeric",
+  });
+}
+
+export function formatDateShort(dateStr: string): string {
+  return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", {
+    month: "short", day: "numeric",
+  });
+}
+
+export function formatDateMedium(dateStr: string): string {
+  return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", {
+    weekday: "short", month: "long", day: "numeric",
+  });
+}

@@ -49,6 +49,7 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
       }
 
       await toggleCheckIn(supabase, userId, itemId, date, newVal);
+      navigator.vibrate?.(30);
 
       // Update daily summary
       const activeItems = routineItems.filter((i) => i.is_active);

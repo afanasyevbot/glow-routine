@@ -52,6 +52,7 @@ export default function ChatPage() {
         const { error: errMsg } = await res.json();
         setMessages((prev) => prev.slice(0, -1)); // remove empty assistant msg
         setError(errMsg);
+        setRemaining(0);
         setLoading(false);
         return;
       }

@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getSignedUrl, type JournalEntry } from "@/lib/db/journal";
+import { formatDateMedium, formatDateShort } from "@/lib/date";
 
 interface PhotoTimelineProps {
   entries: JournalEntry[];
@@ -77,7 +78,7 @@ function PhotoThumbnail({
       )}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent px-1.5 pb-1 pt-4 pointer-events-none">
         <div className="text-[10px] text-white font-medium">
-          {new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          {formatDateShort(entry.date)}
         </div>
       </div>
     </button>
@@ -97,8 +98,35 @@ function FullscreenViewer({
   onDelete: (entryId: string, photoPath: string) => void;
 }) {
   const [index, setIndex] = useState(initialIndex);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showSwipeHint, setShowSwipeHint] = useState(() => {
+    if (entries.length <= 1) return false;
+    if (typeof sessionStorage === "undefined") return false;
+    if (sessionStorage.getItem("_photoSwipeHinted")) return false;
+    sessionStorage.setItem("_photoSwipeHinted", "1");
+    return true;
+  });
   const entry = entries[index];
   const url = useSignedUrl(entry?.photo_path ?? "", true);
+
+  // Reset confirmDelete when index changes
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [index]);
+
+  // Auto-reset confirmDelete after 3 seconds
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const t = setTimeout(() => setConfirmDelete(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmDelete]);
+
+  // Fade out swipe hint after 2 seconds
+  useEffect(() => {
+    if (!showSwipeHint) return;
+    const t = setTimeout(() => setShowSwipeHint(false), 2000);
+    return () => clearTimeout(t);
+  }, [showSwipeHint]);
 
   // Prefetch adjacent
   useSignedUrl(entries[index - 1]?.photo_path ?? "", index > 0);
@@ -155,21 +183,33 @@ function FullscreenViewer({
           ✕ Close
         </button>
         <div className="text-white text-sm">
-          {new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", {
-            weekday: "short", month: "long", day: "numeric",
-          })}
+          {formatDateMedium(entry.date)}
         </div>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(entry.id, entry.photo_path);
-            if (entries.length === 1) { onClose(); return; }
-            setIndex(i => Math.max(0, i - 1));
-          }}
-          className="text-red-400 text-sm font-medium px-2 py-1 touch-manipulation"
-        >
-          Delete
-        </button>
+        {confirmDelete ? (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              navigator.vibrate?.(30);
+              onDelete(entry.id, entry.photo_path);
+              if (entries.length === 1) { onClose(); return; }
+              setIndex(i => Math.max(0, i - 1));
+              setConfirmDelete(false);
+            }}
+            className="text-red-400 text-sm font-semibold px-2 py-1 touch-manipulation"
+          >
+            Confirm delete?
+          </button>
+        ) : (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setConfirmDelete(true);
+            }}
+            className="text-red-400 text-sm font-medium px-2 py-1 touch-manipulation"
+          >
+            Delete
+          </button>
+        )}
       </div>
 
       {/* Photo */}
@@ -226,6 +266,13 @@ function FullscreenViewer({
       {entry.note && (
         <div className="px-4 pb-[env(safe-area-inset-bottom,16px)] text-center text-sm text-white/80">
           {entry.note}
+        </div>
+      )}
+
+      {/* Swipe hint */}
+      {showSwipeHint && (
+        <div className="pb-[env(safe-area-inset-bottom,16px)] text-center text-xs text-white/60 animate-pulse">
+          ← Swipe to navigate →
         </div>
       )}
     </div>

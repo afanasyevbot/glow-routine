@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { RoutineItem } from "@/lib/db/routines";
 import { CheckIn } from "@/lib/db/checkins";
+import { formatDateFull } from "@/lib/date";
 
 const TAB_LABELS: Record<string, string> = {
   am: "AM Skincare",
@@ -34,11 +35,6 @@ function formatShort(dateStr: string) {
   };
 }
 
-function formatFull(dateStr: string) {
-  return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric",
-  });
-}
 
 export default function HistoryPage() {
   const router = useRouter();
@@ -164,7 +160,7 @@ export default function HistoryPage() {
       <div className="flex-1 overflow-y-auto px-3.5 py-4 scrollbar-none">
         {/* Day title + stats */}
         <div className="mb-4">
-          <div className="text-[17px] font-bold text-glow-text">{formatFull(selectedDate)}</div>
+          <div className="text-[17px] font-bold text-glow-text">{formatDateFull(selectedDate)}</div>
           {!loading && total > 0 && (
             <div className="flex items-center gap-2 mt-1">
               <div className="flex-1 h-1.5 rounded-full bg-[#f0eaf5] overflow-hidden">

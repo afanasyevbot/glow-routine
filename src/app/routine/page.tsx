@@ -45,7 +45,7 @@ function RoutinePageInner() {
     });
   }, [supabase]);
 
-  const { items, itemsByTab, addItem, editItem, removeItem, error, refetch } = useRoutine(userId);
+  const { items, itemsByTab, addItem, editItem, removeItem, error, refetch, loading: routineLoading } = useRoutine(userId);
   const { isCompleted, toggle, tabProgress } = useCheckIns(userId, items);
 
   const tabItems = itemsByTab(activeTab);
@@ -131,10 +131,23 @@ function RoutinePageInner() {
         )}
 
         <div className="mt-3">
-          {tabItems.length === 0 ? (
+          {routineLoading ? (
+            <>
+              <div className="mb-3 h-2 rounded-full bg-[#f0eaf5] animate-pulse w-full" />
+              {[1, 2, 3, 4, 5].map((n) => (
+                <div key={n} className="mb-2 rounded-card border border-glow-border bg-white p-4 flex items-center gap-3 animate-pulse">
+                  <div className="w-11 h-11 rounded-full bg-[#f0eaf5] shrink-0" />
+                  <div className="flex-1">
+                    <div className="h-3 bg-[#f0eaf5] rounded w-3/4 mb-2" />
+                    <div className="h-2.5 bg-[#f0eaf5] rounded w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </>
+          ) : tabItems.length === 0 ? (
             <EmptyState
               icon="✨"
-              message="No items yet"
+              message={`Nothing in your ${TABS[activeTab]?.label ?? activeTab} routine yet`}
               actionLabel="Add first item"
               onAction={() => setModalOpen(true)}
             />
