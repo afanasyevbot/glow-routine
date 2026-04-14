@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Routes accessible without authentication */
-const PUBLIC_PATHS = ["/login", "/signup", "/onboarding", "/auth/callback", "/privacy", "/api/notifications/send", "/api/notifications/weekly"];
+const PUBLIC_PATHS = ["/login", "/signup", "/onboarding", "/auth/callback", "/privacy", "/api/notifications/send", "/api/notifications/weekly", "/api/chat"];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
