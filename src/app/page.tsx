@@ -132,7 +132,15 @@ export default function HomePage() {
             {/* Streak card */}
             <Card className="mb-3">
               <div className="flex items-center justify-between mb-2.5">
-                <div className="text-[13px] font-medium text-glow-text">Today&apos;s overview</div>
+                <div>
+                  <div className="text-[13px] font-medium text-glow-text">Today&apos;s overview</div>
+                  <button
+                    onClick={() => router.push("/history")}
+                    className="text-[11px] text-glow-primary font-medium mt-0.5 touch-manipulation"
+                  >
+                    View history →
+                  </button>
+                </div>
                 <div className="text-right">
                   <div className="text-[22px] font-bold text-glow-primary">{streak}🔥</div>
                   <div className="text-[11px] text-glow-muted">day streak</div>

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getSignedUrl, type JournalEntry } from "@/lib/db/journal";
 
@@ -56,20 +56,21 @@ function PhotoThumbnail({
     <button
       ref={ref}
       onClick={onClick}
-      className="relative aspect-square overflow-hidden rounded-xl bg-[#f5f0f5]"
+      className="relative aspect-square overflow-hidden rounded-xl bg-[#f5f0f5] touch-manipulation"
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={url}
           alt={`Selfie from ${entry.date}`}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover pointer-events-none select-none"
           loading="lazy"
+          draggable={false}
         />
       ) : (
-        <div className="flex h-full items-center justify-center text-2xl">📸</div>
+        <div className="flex h-full items-center justify-center text-2xl pointer-events-none">📸</div>
       )}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent px-1.5 pb-1 pt-4">
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent px-1.5 pb-1 pt-4 pointer-events-none">
         <div className="text-[10px] text-white font-medium">
           {new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
         </div>
@@ -78,9 +79,156 @@ function PhotoThumbnail({
   );
 }
 
+/** Full-screen viewer with swipe left/right to navigate */
+function FullscreenViewer({
+  entries,
+  initialIndex,
+  onClose,
+  onDelete,
+}: {
+  entries: JournalEntry[];
+  initialIndex: number;
+  onClose: () => void;
+  onDelete: (entryId: string, photoPath: string) => void;
+}) {
+  const [index, setIndex] = useState(initialIndex);
+  const entry = entries[index];
+  const url = useSignedUrl(entry?.photo_path ?? "", true);
+
+  // Prefetch adjacent
+  useSignedUrl(entries[index - 1]?.photo_path ?? "", index > 0);
+  useSignedUrl(entries[index + 1]?.photo_path ?? "", index < entries.length - 1);
+
+  // Swipe handling
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+
+    // Only handle horizontal swipes (dx > dy in magnitude)
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+
+    if (dx < 0 && index < entries.length - 1) setIndex(i => i + 1); // swipe left → next
+    if (dx > 0 && index > 0) setIndex(i => i - 1);                  // swipe right → prev
+  }, [index, entries.length]);
+
+  const goTo = (i: number) => setIndex(Math.max(0, Math.min(entries.length - 1, i)));
+
+  // Keyboard nav
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") goTo(index - 1);
+      if (e.key === "ArrowRight") goTo(index + 1);
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, onClose]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-black"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 pt-[env(safe-area-inset-top,16px)] pb-3">
+        <button
+          onClick={onClose}
+          className="text-white text-sm font-medium px-2 py-1 touch-manipulation"
+        >
+          ✕ Close
+        </button>
+        <div className="text-white text-sm">
+          {new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", {
+            weekday: "short", month: "long", day: "numeric",
+          })}
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(entry.id, entry.photo_path);
+            if (entries.length === 1) { onClose(); return; }
+            setIndex(i => Math.max(0, i - 1));
+          }}
+          className="text-red-400 text-sm font-medium px-2 py-1 touch-manipulation"
+        >
+          Delete
+        </button>
+      </div>
+
+      {/* Photo */}
+      <div className="flex flex-1 items-center justify-center p-4 relative">
+        {/* Prev arrow */}
+        {index > 0 && (
+          <button
+            onClick={() => setIndex(i => i - 1)}
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white touch-manipulation"
+          >
+            ‹
+          </button>
+        )}
+
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={url}
+            alt={`Selfie from ${entry.date}`}
+            className="max-h-full max-w-full rounded-xl object-contain select-none pointer-events-none"
+            draggable={false}
+          />
+        ) : (
+          <div className="text-white/40 text-sm">Loading…</div>
+        )}
+
+        {/* Next arrow */}
+        {index < entries.length - 1 && (
+          <button
+            onClick={() => setIndex(i => i + 1)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white touch-manipulation"
+          >
+            ›
+          </button>
+        )}
+      </div>
+
+      {/* Dot indicators */}
+      {entries.length > 1 && (
+        <div className="flex justify-center gap-1.5 pb-3">
+          {entries.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setIndex(i)}
+              className={`w-1.5 h-1.5 rounded-full transition-all touch-manipulation ${
+                i === index ? "bg-white w-3" : "bg-white/40"
+              }`}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Note */}
+      {entry.note && (
+        <div className="px-4 pb-[env(safe-area-inset-bottom,16px)] text-center text-sm text-white/80">
+          {entry.note}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
-  const [viewingEntry, setViewingEntry] = useState<JournalEntry | null>(null);
-  const viewerUrl = useSignedUrl(viewingEntry?.photo_path ?? "", !!viewingEntry);
+  const [viewingIndex, setViewingIndex] = useState<number | null>(null);
 
   if (entries.length === 0) return null;
 
@@ -88,53 +236,27 @@ export function PhotoTimeline({ entries, onDelete }: PhotoTimelineProps) {
     <>
       {/* Grid */}
       <div className="grid grid-cols-3 gap-1.5">
-        {entries.map((entry) => (
+        {entries.map((entry, i) => (
           <PhotoThumbnail
             key={entry.id}
             entry={entry}
-            onClick={() => setViewingEntry(entry)}
+            onClick={() => setViewingIndex(i)}
           />
         ))}
       </div>
 
       {/* Full-screen viewer */}
-      {viewingEntry && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-black"
-          onClick={() => setViewingEntry(null)}
-        >
-          <div className="flex items-center justify-between px-4 py-3">
-            <button onClick={() => setViewingEntry(null)} className="text-white text-sm font-medium">
-              ✕ Close
-            </button>
-            <div className="text-white text-sm">
-              {new Date(viewingEntry.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric" })}
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(viewingEntry.id, viewingEntry.photo_path);
-                setViewingEntry(null);
-              }}
-              className="text-red-400 text-sm font-medium"
-            >
-              Delete
-            </button>
-          </div>
-          <div className="flex flex-1 items-center justify-center p-4">
-            {viewerUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={viewerUrl}
-                alt={`Selfie from ${viewingEntry.date}`}
-                className="max-h-full max-w-full rounded-xl object-contain"
-              />
-            )}
-          </div>
-          {viewingEntry.note && (
-            <div className="px-4 pb-6 text-center text-sm text-white/80">{viewingEntry.note}</div>
-          )}
-        </div>
+      {viewingIndex !== null && (
+        <FullscreenViewer
+          entries={entries}
+          initialIndex={viewingIndex}
+          onClose={() => setViewingIndex(null)}
+          onDelete={(id, path) => {
+            onDelete(id, path);
+            // If deleting last photo, close viewer
+            if (entries.length <= 1) setViewingIndex(null);
+          }}
+        />
       )}
     </>
   );
