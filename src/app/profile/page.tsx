@@ -24,9 +24,11 @@ export default function ProfilePage() {
 
   // Auto-detect and save timezone so push notifications fire at the correct local time
   useEffect(() => {
-    if (profile && !profile.timezone) {
+    // Re-detect if timezone is missing OR still set to the default 'UTC'
+    // (all profiles get 'UTC' as DB default — we want the real browser timezone)
+    if (profile && (!profile.timezone || profile.timezone === 'UTC')) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (tz) update({ timezone: tz });
+      if (tz && tz !== 'UTC') update({ timezone: tz });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id]);

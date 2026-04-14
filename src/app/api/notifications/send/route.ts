@@ -78,22 +78,25 @@ export async function POST(request: NextRequest) {
     let shouldSend = false;
     let period = "";
 
-    // Check AM reminder (within 5-minute window of configured time)
+    // Directional window: fire if we are within 10 minutes AFTER the scheduled time.
+    // e.g. reminder at 13:15, cron runs at 13:10 and 13:20 —
+    //   13:10 → diff = -5 → negative → skip
+    //   13:20 → diff = +5 → 0 ≤ 5 < 10 → send ✓
+    // This guarantees exactly ONE send per cron cycle, for any reminder time.
+    const userTotalMinutes = userHour * 60 + userMinute;
+
     if (profile.reminder_am_enabled) {
       const [amH, amM] = (profile.reminder_am_time || "08:00").split(":").map(Number);
-      if (userHour === amH && Math.abs(userMinute - amM) <= 5) {
-        shouldSend = true;
-        period = "morning";
-      }
+      const amTotal = amH * 60 + amM;
+      const diff = ((userTotalMinutes - amTotal) + 1440) % 1440; // mod 1440 handles midnight wrap
+      if (diff < 10) { shouldSend = true; period = "morning"; }
     }
 
-    // Check PM reminder
     if (profile.reminder_pm_enabled) {
       const [pmH, pmM] = (profile.reminder_pm_time || "20:00").split(":").map(Number);
-      if (userHour === pmH && Math.abs(userMinute - pmM) <= 5) {
-        shouldSend = true;
-        period = "evening";
-      }
+      const pmTotal = pmH * 60 + pmM;
+      const diff = ((userTotalMinutes - pmTotal) + 1440) % 1440;
+      if (diff < 10) { shouldSend = true; period = "evening"; }
     }
 
     if (!shouldSend) continue;
