@@ -14,7 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FullScreenSparkle } from "@/components/ui/SparkleEffect";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
-import { isEveryOtherDayActive } from "@/lib/date";
+import { isEveryOtherDayActive, todayKey } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
 import { getReplenishInfo, markProductStarted } from "@/lib/db/replenishment";
 
@@ -58,10 +58,14 @@ function RoutinePageInner() {
 
   useEffect(() => {
     if (progress.total > 0 && progress.pct === 100 && prevPctRef.current < 100) {
-      setCelebrate(true);
+      const celebrationKey = `_celebrated_${activeTab}_${todayKey()}`;
+      if (!sessionStorage.getItem(celebrationKey)) {
+        sessionStorage.setItem(celebrationKey, "1");
+        setCelebrate(true);
+      }
     }
     prevPctRef.current = progress.pct;
-  }, [progress.pct, progress.total]);
+  }, [progress.pct, progress.total, activeTab]);
 
   const clearCelebrate = useCallback(() => setCelebrate(false), []);
 
@@ -98,7 +102,7 @@ function RoutinePageInner() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none" {...swipeHandlers}>
-        {userEmail === "Lexiniccum8@gmail.com" && (
+        {userEmail?.toLowerCase().includes("niccum8@gmail.com") && (
           <div className="mb-3 rounded-2xl bg-gradient-to-r from-[#f5eef8] to-[#fbeaf0] border border-[#e0c8e0] p-4 text-center">
             <div className="text-lg font-semibold text-glow-primary tracking-wide">Matthew Loves you!</div>
           </div>

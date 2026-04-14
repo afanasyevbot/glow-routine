@@ -13,11 +13,11 @@ const TAB_LABELS: Record<string, string> = {
   "supp-pm": "PM Supplements",
 };
 
-/** Build last N days as YYYY-MM-DD strings, newest first */
+/** Build last N days as YYYY-MM-DD strings, newest first, starting from today */
 function buildDateRange(days = 60): string[] {
   const result: string[] = [];
   const d = new Date();
-  for (let i = 1; i <= days; i++) {
+  for (let i = 0; i < days; i++) {
     const dt = new Date(d);
     dt.setDate(d.getDate() - i);
     result.push(dt.toISOString().slice(0, 10));
@@ -47,7 +47,7 @@ export default function HistoryPage() {
 
   // Date selection
   const dates = buildDateRange(60);
-  const [selectedDate, setSelectedDate] = useState(dates[0]); // yesterday
+  const [selectedDate, setSelectedDate] = useState(dates[0]); // today
   const stripRef = useRef<HTMLDivElement>(null);
 
   // Data
@@ -131,9 +131,10 @@ export default function HistoryPage() {
         ref={stripRef}
         className="shrink-0 flex gap-2 overflow-x-auto scrollbar-none px-3.5 py-3 bg-white border-b border-glow-border-strong"
       >
-        {dates.map((d) => {
+        {dates.map((d, idx) => {
           const { day, num, month } = formatShort(d);
           const isSelected = d === selectedDate;
+          const isToday = idx === 0;
           return (
             <button
               key={d}
@@ -146,7 +147,7 @@ export default function HistoryPage() {
               }`}
             >
               <span className={`text-[9px] font-medium uppercase tracking-wide ${isSelected ? "text-white/80" : "text-glow-muted"}`}>
-                {day}
+                {isToday ? "Today" : day}
               </span>
               <span className={`text-[16px] font-bold leading-tight ${isSelected ? "text-white" : "text-glow-text"}`}>
                 {num}
