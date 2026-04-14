@@ -70,7 +70,8 @@ export async function POST(request: NextRequest) {
     const profile = profileMap.get(sub.user_id);
     if (!profile) continue;
 
-    const tz = profile.timezone || "UTC";
+    // Fall back to America/Chicago (not UTC) — all current users are CST
+    const tz = (profile.timezone && profile.timezone !== "UTC") ? profile.timezone : "America/Chicago";
     const userNow = new Date(now.toLocaleString("en-US", { timeZone: tz }));
     const userHour = userNow.getHours();
     const userMinute = userNow.getMinutes();
