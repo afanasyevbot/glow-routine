@@ -12,10 +12,15 @@ interface PhotoTimelineProps {
 const urlCache = new Map<string, string>();
 
 function useSignedUrl(photoPath: string, shouldLoad: boolean) {
-  const [url, setUrl] = useState<string | undefined>(urlCache.get(photoPath));
+  const [url, setUrl] = useState<string | undefined>(() => urlCache.get(photoPath));
 
   useEffect(() => {
-    if (!shouldLoad || url) return;
+    // Reset immediately to cached value (or clear) whenever the path changes
+    const cached = urlCache.get(photoPath);
+    setUrl(cached);
+
+    if (!shouldLoad || cached) return;
+
     let cancelled = false;
     const supabase = createClient();
     getSignedUrl(supabase, photoPath).then((signedUrl) => {
@@ -24,7 +29,7 @@ function useSignedUrl(photoPath: string, shouldLoad: boolean) {
       setUrl(signedUrl);
     });
     return () => { cancelled = true; };
-  }, [photoPath, shouldLoad, url]);
+  }, [photoPath, shouldLoad]);
 
   return url;
 }
