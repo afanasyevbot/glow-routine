@@ -10,7 +10,8 @@ import type { RoutineItem } from "@/lib/db/routines";
 export function useCheckIns(userId: string | null, routineItems: RoutineItem[], onMutate?: () => void) {
   const [checkIns, setCheckIns] = useState<Map<string, boolean>>(new Map());
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const supabaseRef = useRef(createClient());
+  const supabase = supabaseRef.current;
   const { enqueue, online } = useOfflineSync();
   const date = todayKey();
 

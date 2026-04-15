@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   getRoutineItems,
@@ -16,7 +16,8 @@ export function useRoutine(userId: string | null) {
   const [items, setItems] = useState<RoutineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const supabase = createClient();
+  const supabaseRef = useRef(createClient());
+  const supabase = supabaseRef.current;
   const { enqueue } = useOfflineSync();
 
   const fetchItems = useCallback(async () => {

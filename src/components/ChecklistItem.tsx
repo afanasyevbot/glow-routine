@@ -42,7 +42,12 @@ export function ChecklistItem({
         </div>
         <div
           className="flex-1 min-w-0 cursor-pointer"
+          role="button"
+          tabIndex={0}
+          aria-expanded={expanded}
+          aria-label={`${name} — tap to ${expanded ? "collapse" : "expand"} actions`}
           onClick={() => setExpanded((v) => !v)}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded((v) => !v); } }}
         >
           <div className={`text-sm font-medium leading-tight ${completed ? "line-through text-glow-muted" : "text-glow-text"}`}>
             {name}

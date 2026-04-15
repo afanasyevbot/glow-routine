@@ -57,6 +57,7 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
       <input
         type="text"
         placeholder="Product name"
+        aria-label="Product name"
         value={name}
         onChange={(e) => { setName(e.target.value); setNameError(""); }}
         maxLength={60}
@@ -117,6 +118,7 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
       <input
         type="text"
         placeholder="Dose (e.g. 1 capsule, 2 drops)"
+        aria-label="Dose"
         value={dose}
         onChange={(e) => setDose(e.target.value)}
         maxLength={60}
@@ -125,6 +127,7 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
       <input
         type="text"
         placeholder="Note (optional)"
+        aria-label="Note (optional)"
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={80}

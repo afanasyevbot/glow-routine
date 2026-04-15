@@ -218,6 +218,7 @@ function FullscreenViewer({
         {index > 0 && (
           <button
             onClick={() => setIndex(i => i - 1)}
+            aria-label="Previous photo"
             className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white touch-manipulation"
           >
             ‹
@@ -240,6 +241,7 @@ function FullscreenViewer({
         {index < entries.length - 1 && (
           <button
             onClick={() => setIndex(i => i + 1)}
+            aria-label="Next photo"
             className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white touch-manipulation"
           >
             ›
@@ -250,10 +252,12 @@ function FullscreenViewer({
       {/* Dot indicators */}
       {entries.length > 1 && (
         <div className="flex justify-center gap-1.5 pb-3">
-          {entries.map((_, i) => (
+          {entries.map((e, i) => (
             <button
               key={i}
               onClick={() => setIndex(i)}
+              aria-label={`Go to photo ${i + 1} of ${entries.length}${e.date ? ` (${e.date})` : ""}`}
+              aria-current={i === index ? "true" : undefined}
               className={`w-1.5 h-1.5 rounded-full transition-all touch-manipulation ${
                 i === index ? "bg-white w-3" : "bg-white/40"
               }`}

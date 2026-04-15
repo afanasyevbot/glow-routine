@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getRecentSummaries, calculateStreak, type DailySummary } from "@/lib/db/summaries";
 import { dateKey } from "@/lib/date";
@@ -8,7 +8,8 @@ export function useStreaks(userId: string | null) {
   const [summaries, setSummaries] = useState<DailySummary[]>([]);
   const [streak, setStreak] = useState(0);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const supabaseRef = useRef(createClient());
+  const supabase = supabaseRef.current;
 
   const fetchStreaks = useCallback(async () => {
     if (!userId) return;

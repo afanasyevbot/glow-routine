@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getJournalEntries, createJournalEntry, deleteJournalEntry, type JournalEntry } from "@/lib/db/journal";
 import { processImageForUpload } from "@/lib/image-utils";
@@ -10,7 +10,8 @@ export function useJournal(userId: string | null) {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const supabase = createClient();
+  const supabaseRef = useRef(createClient());
+  const supabase = supabaseRef.current;
 
   const fetchEntries = useCallback(async () => {
     if (!userId) return;

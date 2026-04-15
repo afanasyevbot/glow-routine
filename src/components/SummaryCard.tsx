@@ -66,6 +66,7 @@ export function SummaryCard({ tab, done, total, pct, onClick }: SummaryCardProps
   return (
     <button
       onClick={onClick}
+      aria-label={`${t.label}: ${pct}% complete, ${done} of ${total} done. Tap to open.`}
       className="rounded-xl border border-glow-border bg-white p-3 text-left active:opacity-75"
     >
       <div className="flex items-center gap-1.5 text-[11px] text-glow-muted mb-0.5">
