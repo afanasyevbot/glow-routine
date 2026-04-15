@@ -2,6 +2,12 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { createJournalEntry } from "@/lib/db/journal";
 
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB, matches client cap in image-utils.ts
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_TAGS = 20;
+const MAX_TAG_LEN = 40;
+
 /**
  * POST /api/journal/upload
  * Multipart form: file (image), date (YYYY-MM-DD), note?, tags? (JSON array)
@@ -27,14 +33,30 @@ export async function POST(request: Request) {
     if (!file) {
       return NextResponse.json({ error: "file is required" }, { status: 400 });
     }
-    if (!date) {
-      return NextResponse.json({ error: "date is required" }, { status: 400 });
+    if (!date || !ISO_DATE.test(date)) {
+      return NextResponse.json({ error: "date must be YYYY-MM-DD" }, { status: 400 });
+    }
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "file must be image/jpeg, image/png, or image/webp" },
+        { status: 415 }
+      );
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: "file exceeds 10MB" }, { status: 413 });
     }
 
     let tags: string[] = [];
     if (tagsRaw) {
       try {
-        tags = JSON.parse(tagsRaw);
+        const parsed = JSON.parse(tagsRaw);
+        if (Array.isArray(parsed)) {
+          tags = parsed
+            .filter((t): t is string => typeof t === "string")
+            .map((t) => t.trim())
+            .filter((t) => t.length > 0 && t.length <= MAX_TAG_LEN)
+            .slice(0, MAX_TAGS);
+        }
       } catch {
         // ignore malformed tags
       }

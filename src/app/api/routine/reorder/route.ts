@@ -22,16 +22,30 @@ export async function PATCH(request: Request) {
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "items array required" }, { status: 400 });
     }
+    if (items.length > 200) {
+      return NextResponse.json({ error: "too many items (max 200)" }, { status: 400 });
+    }
 
-    // Validate each item has id and step_order
+    // Validate each item, dedupe by id (last-write-wins)
+    const byId = new Map<string, number>();
     for (const item of items) {
-      if (!item.id || typeof item.step_order !== "number") {
-        return NextResponse.json({ error: "Each item needs id and step_order" }, { status: 400 });
+      if (
+        typeof item?.id !== "string" ||
+        item.id.length === 0 ||
+        !Number.isInteger(item?.step_order) ||
+        item.step_order < 0 ||
+        item.step_order > 10_000
+      ) {
+        return NextResponse.json(
+          { error: "each item needs string id and integer step_order (0-10000)" },
+          { status: 400 }
+        );
       }
+      byId.set(item.id, item.step_order);
     }
 
     // Batch update — RLS ensures user can only update their own items
-    const promises = items.map(({ id, step_order }: { id: string; step_order: number }) =>
+    const promises = Array.from(byId, ([id, step_order]) =>
       supabase.from("routine_items").update({ step_order }).eq("id", id)
     );
 

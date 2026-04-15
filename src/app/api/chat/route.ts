@@ -63,9 +63,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── Parse request ──────────────────────────────────────────────────────────
-    const { messages }: { messages: { role: "user" | "assistant"; content: string }[] } = await req.json();
-    if (!messages?.length) return NextResponse.json({ error: "No messages" }, { status: 400 });
+    // ── Parse + validate request ───────────────────────────────────────────────
+    const body = await req.json().catch(() => null);
+    const rawMessages = body?.messages;
+    if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+      return NextResponse.json({ error: "No messages" }, { status: 400 });
+    }
+    if (rawMessages.length > 100) {
+      return NextResponse.json({ error: "Too many messages" }, { status: 400 });
+    }
+
+    // Enforce role allow-list and string content; cap per-message size so a
+    // client can't blow up token cost or smuggle a "system" role override.
+    const MAX_MSG_CHARS = 4000;
+    const messages: { role: "user" | "assistant"; content: string }[] = [];
+    for (const m of rawMessages) {
+      if (
+        (m?.role !== "user" && m?.role !== "assistant") ||
+        typeof m?.content !== "string"
+      ) {
+        return NextResponse.json({ error: "Invalid message shape" }, { status: 400 });
+      }
+      if (m.content.length > MAX_MSG_CHARS) {
+        return NextResponse.json({ error: "Message too long" }, { status: 413 });
+      }
+      messages.push({ role: m.role, content: m.content });
+    }
 
     // ── Routine context ────────────────────────────────────────────────────────
     const { data: routineItems } = await supabase
