@@ -46,8 +46,26 @@ export function useRoutine(userId: string | null) {
       setItems((prev) => [...prev, item]);
       return item;
     } catch (err) {
+      // Offline / server error: enqueue AND insert a temp local item so the
+      // user sees their add immediately. The temp id is replaced when the
+      // queue flushes and refetch runs.
       await enqueue("add_item", { userId, input });
+      const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const tempItem = {
+        id: tempId,
+        user_id: userId,
+        name: input.name,
+        category: input.category,
+        tab: input.tab,
+        dose: input.dose,
+        note: input.note,
+        step_order: 9999,
+        is_active: true,
+        frequency: input.frequency ?? "daily",
+      } as RoutineItem;
+      setItems((prev) => [...prev, tempItem]);
       console.error("[useRoutine] addItem error, queued offline:", err);
+      return tempItem;
     }
   }
 
@@ -63,12 +81,22 @@ export function useRoutine(userId: string | null) {
   }
 
   async function removeItem(itemId: string) {
+    // Snapshot so we can restore on unexpected failures (e.g. RLS denial)
+    const snapshot = items;
     setItems((prev) => prev.filter((i) => i.id !== itemId));
     try {
       await deleteRoutineItem(supabase, itemId);
     } catch (err) {
-      await enqueue("delete_item", { itemId });
-      console.error("[useRoutine] removeItem error, queued offline:", err);
+      // If offline, queue the delete and keep the optimistic removal
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await enqueue("delete_item", { itemId });
+        console.error("[useRoutine] removeItem queued offline:", err);
+        return;
+      }
+      // Online failure (server rejected) — restore UI so state matches server
+      setItems(snapshot);
+      setError("Couldn't delete item. Tap to retry.");
+      console.error("[useRoutine] removeItem error, reverted:", err);
     }
   }
 

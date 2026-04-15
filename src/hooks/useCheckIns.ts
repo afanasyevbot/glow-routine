@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCheckInsForDate, toggleCheckIn, type CheckIn } from "@/lib/db/checkins";
 import { computeDaySummary, upsertDailySummary } from "@/lib/db/summaries";
@@ -13,6 +13,12 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
   const supabase = createClient();
   const { enqueue, online } = useOfflineSync();
   const date = todayKey();
+
+  // Ref mirrors the latest checkIns map so async code reads fresh state
+  // instead of a stale closure. Fixes a drift bug where two rapid toggles
+  // could persist a daily_summary missing one of the completions.
+  const checkInsRef = useRef(checkIns);
+  checkInsRef.current = checkIns;
 
   const fetchCheckIns = useCallback(async () => {
     if (!userId) return;
@@ -38,8 +44,10 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
     const current = isCompleted(itemId);
     const newVal = !current;
 
-    // Optimistic update
-    setCheckIns((prev) => new Map(prev).set(itemId, newVal));
+    // Optimistic update — also update the ref so concurrent toggles see it
+    const nextMap = new Map(checkInsRef.current).set(itemId, newVal);
+    checkInsRef.current = nextMap;
+    setCheckIns(nextMap);
 
     try {
       if (!online) {
@@ -51,11 +59,10 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
       await toggleCheckIn(supabase, userId, itemId, date, newVal);
       navigator.vibrate?.(30);
 
-      // Update daily summary
+      // Update daily summary from the ref so rapid toggles don't race
       const activeItems = routineItems.filter((i) => i.is_active);
-      const completedCount = activeItems.filter((i) =>
-        i.id === itemId ? newVal : (checkIns.get(i.id) ?? false)
-      ).length;
+      const latest = checkInsRef.current;
+      const completedCount = activeItems.filter((i) => latest.get(i.id) ?? false).length;
       const summary = computeDaySummary(activeItems.length, completedCount);
       await upsertDailySummary(supabase, userId, date, summary);
       onMutate?.();
@@ -65,7 +72,9 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
         await enqueue("check_in", { itemId, date, completed: newVal });
       } catch {
         // If even queueing fails, revert optimistic update
-        setCheckIns((prev) => new Map(prev).set(itemId, current));
+        const revertedMap = new Map(checkInsRef.current).set(itemId, current);
+        checkInsRef.current = revertedMap;
+        setCheckIns(revertedMap);
       }
       console.error("[useCheckIns] toggle error:", err);
     }
