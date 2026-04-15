@@ -15,11 +15,11 @@ export function sanitizeText(input: string, maxLen?: number): string {
 }
 
 export function validateCategory(cat: string): cat is Category {
-  return cat in CATEGORIES;
+  return Object.prototype.hasOwnProperty.call(CATEGORIES, cat);
 }
 
 export function validateTab(tab: string): tab is Tab {
-  return tab in TABS;
+  return Object.prototype.hasOwnProperty.call(TABS, tab);
 }
 
 type ValidationResult<T> =

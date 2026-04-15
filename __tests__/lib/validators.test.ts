@@ -36,7 +36,7 @@ describe("validateRoutineItem", () => {
   it("rejects empty name", () => {
     const result = validateRoutineItem({ ...valid, name: "" });
     expect(result.success).toBe(false);
-    expect(result.error).toContain("name");
+    if (!result.success) expect(result.error).toContain("name");
   });
 
   it("rejects name over 60 chars", () => {

@@ -16,7 +16,7 @@ describe("validateImageFile", () => {
     const file = new File(["data"], "doc.pdf", { type: "application/pdf" });
     const result = validateImageFile(file);
     expect(result.valid).toBe(false);
-    expect(result.error).toContain("image");
+    if (!result.valid) expect(result.error).toContain("image");
   });
 
   it("rejects files over 10MB", () => {
@@ -24,7 +24,7 @@ describe("validateImageFile", () => {
     const file = new File([bigData], "huge.jpg", { type: "image/jpeg" });
     const result = validateImageFile(file);
     expect(result.valid).toBe(false);
-    expect(result.error).toContain("10MB");
+    if (!result.valid) expect(result.error).toContain("10MB");
   });
 });
 
