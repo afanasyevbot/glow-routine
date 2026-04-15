@@ -28,7 +28,6 @@ function formatDate() {
 
 export default function HomePage() {
   const [userId, setUserId] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
@@ -36,7 +35,6 @@ export default function HomePage() {
     supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) {
         setUserId(data.user.id);
-        setUserEmail(data.user.email ?? null);
       }
     });
   }, [supabase]);
@@ -52,6 +50,9 @@ export default function HomePage() {
   // later in the day doesn't trigger the redirect again.
   useEffect(() => {
     if (loading || !userId) return;
+    // Wait until routine items have actually loaded to avoid a race where
+    // `items` is still empty and we skip the redirect on first render.
+    if (items.length === 0) return;
     const key = `_autoNav_${todayKey()}`;
     if (sessionStorage.getItem(key)) return;
 
@@ -64,7 +65,7 @@ export default function HomePage() {
       sessionStorage.setItem(key, "1");
       router.replace(`/routine?tab=${nextTab}`);
     }
-  }, [loading, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, userId, items, itemsByTab, tabProgress, router]);
   const weekData = getWeekData();
 
   const overallPct = (() => {
@@ -107,12 +108,6 @@ export default function HomePage() {
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto px-3.5 scrollbar-none">
         <div className="h-3" />
-
-        {userEmail?.toLowerCase().includes("niccum8@gmail.com") && (
-          <div className="mb-3 rounded-2xl bg-gradient-to-r from-[#f5eef8] to-[#fbeaf0] border border-[#e0c8e0] p-4 text-center">
-            <div className="text-lg font-semibold text-glow-primary tracking-wide">Matthew Loves you!</div>
-          </div>
-        )}
 
         {routineError && (
           <button

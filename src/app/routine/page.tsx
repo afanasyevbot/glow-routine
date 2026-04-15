@@ -14,6 +14,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FullScreenSparkle } from "@/components/ui/SparkleEffect";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
+
+function isValidTab(value: string | null): value is Tab {
+  return value !== null && (TAB_KEYS as readonly string[]).includes(value);
+}
 import { isEveryOtherDayActive, todayKey } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
 import { getReplenishInfo, markProductStarted } from "@/lib/db/replenishment";
@@ -29,18 +33,18 @@ function autoSelectTab(): Tab {
 function RoutinePageInner() {
   const searchParams = useSearchParams();
   const [userId, setUserId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>(() => (searchParams.get("tab") as Tab) || autoSelectTab());
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const raw = searchParams.get("tab");
+    return isValidTab(raw) ? raw : autoSelectTab();
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RoutineItem | null>(null);
   const supabase = createClient();
-
-  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) {
         setUserId(data.user.id);
-        setUserEmail(data.user.email ?? null);
       }
     });
   }, [supabase]);
@@ -57,7 +61,7 @@ function RoutinePageInner() {
   const prevPctRef = useRef<number>(progress.pct);
 
   useEffect(() => {
-    if (progress.total > 0 && progress.pct === 100 && prevPctRef.current < 100) {
+    if (progress.total > 0 && progress.pct === 100 && prevPctRef.current > 0 && prevPctRef.current < 100) {
       const celebrationKey = `_celebrated_${activeTab}_${todayKey()}`;
       if (!sessionStorage.getItem(celebrationKey)) {
         sessionStorage.setItem(celebrationKey, "1");
@@ -102,12 +106,6 @@ function RoutinePageInner() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 pt-3 scrollbar-none" {...swipeHandlers}>
-        {userEmail?.toLowerCase().includes("niccum8@gmail.com") && (
-          <div className="mb-3 rounded-2xl bg-gradient-to-r from-[#f5eef8] to-[#fbeaf0] border border-[#e0c8e0] p-4 text-center">
-            <div className="text-lg font-semibold text-glow-primary tracking-wide">Matthew Loves you!</div>
-          </div>
-        )}
-
         <ProgressBar
           value={progress.pct}
           label={TABS[activeTab].label}
