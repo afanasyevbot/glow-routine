@@ -10,12 +10,25 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
+function isApiPath(pathname: string): boolean {
+  return pathname === "/api" || pathname.startsWith("/api/");
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
+    // Fail-closed in production: a missing Supabase config must not
+    // silently bypass the auth gate. Dev still boots with a stub error.
+    if (process.env.NODE_ENV === "production") {
+      console.error("[middleware] Supabase env vars missing in production");
+      return NextResponse.json(
+        { error: "Server misconfigured" },
+        { status: 500 }
+      );
+    }
     return supabaseResponse;
   }
 
@@ -47,8 +60,12 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Redirect unauthenticated users to /login
+  // Unauthenticated: API routes get 401 JSON (so fetch() clients see a
+  // proper error instead of an HTML login page); pages get redirected.
   if (!user && !isPublicPath(pathname)) {
+    if (isApiPath(pathname)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
