@@ -9,7 +9,7 @@ import {
   reorderRoutineItems,
   type RoutineItem,
 } from "@/lib/db/routines";
-import { useOfflineSync } from "@/hooks/useOfflineSync";
+import { useOfflineSync, OFFLINE_SYNC_COMPLETE_EVENT } from "@/hooks/useOfflineSync";
 import type { Tab } from "@/lib/constants";
 
 export function useRoutine(userId: string | null) {
@@ -35,6 +35,14 @@ export function useRoutine(userId: string | null) {
   }, [userId, supabase]);
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
+
+  // After the offline queue flushes, temp-id items need to be replaced with
+  // real server rows. Listen for the sync-complete signal and refetch.
+  useEffect(() => {
+    const handler = () => { fetchItems(); };
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, handler);
+    return () => window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, handler);
+  }, [fetchItems]);
 
   const itemsByTab = (tab: Tab) =>
     items.filter((i) => i.tab === tab).sort((a, b) => a.step_order - b.step_order);

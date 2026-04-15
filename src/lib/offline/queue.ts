@@ -24,6 +24,14 @@ export class OfflineQueue {
     await this.store.put(item);
   }
 
+  /**
+   * Re-persist an existing queued action, preserving its id and timestamp.
+   * Used by the sync loop to persist the retry counter across cycles.
+   */
+  async enqueueRaw(item: QueuedAction): Promise<void> {
+    await this.store.put(item);
+  }
+
   async getAll(): Promise<QueuedAction[]> {
     const items = await this.store.getAll();
     return items.sort((a, b) => a.timestamp - b.timestamp);

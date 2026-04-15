@@ -20,25 +20,48 @@ async function getStore(): Promise<QueueStore> {
   };
 }
 
+/**
+ * Module-level sync mutex. Multiple hook instances and multiple trigger
+ * sources (mount + online event) can both fire sync() — without this,
+ * two concurrent runs would both insert queued add_item actions, creating
+ * duplicate rows on the server.
+ */
+let inFlightSync: Promise<void> | null = null;
+
+/** Name of the event we dispatch after a successful sync so data hooks can refetch. */
+export const OFFLINE_SYNC_COMPLETE_EVENT = "glow:offline-sync-complete";
+
 export function useOfflineSync() {
   const [online, setOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
   const [syncing, setSyncing] = useState(false);
   const [queueSize, setQueueSize] = useState(0);
 
   const sync = useCallback(async () => {
+    // Coalesce concurrent callers onto the same in-flight promise.
+    if (inFlightSync) return inFlightSync;
+
     setSyncing(true);
-    try {
-      const store = await getStore();
-      const queue = new OfflineQueue(store);
-      const size = await queue.size();
-      if (size === 0) return;
-      await processQueue(queue);
-      setQueueSize(await queue.size());
-    } catch (err) {
-      console.error("[offline-sync] sync error:", err);
-    } finally {
-      setSyncing(false);
-    }
+    inFlightSync = (async () => {
+      try {
+        const store = await getStore();
+        const queue = new OfflineQueue(store);
+        const size = await queue.size();
+        if (size === 0) return;
+        const result = await processQueue(queue);
+        setQueueSize(await queue.size());
+        // Only fire the refetch signal if something actually changed on
+        // the server, to avoid unnecessary data fetches on every tick.
+        if (result.processed > 0 && typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent(OFFLINE_SYNC_COMPLETE_EVENT));
+        }
+      } catch (err) {
+        console.error("[offline-sync] sync error:", err);
+      } finally {
+        setSyncing(false);
+        inFlightSync = null;
+      }
+    })();
+    return inFlightSync;
   }, []);
 
   useEffect(() => {

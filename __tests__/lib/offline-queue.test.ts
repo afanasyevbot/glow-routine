@@ -46,4 +46,21 @@ describe("OfflineQueue", () => {
     await queue.clear();
     expect(await queue.getAll()).toHaveLength(0);
   });
+
+  it("enqueueRaw preserves id and timestamp (used to persist retry count)", async () => {
+    await queue.enqueue({
+      type: "check_in",
+      payload: { itemId: "1", date: "2026-04-10", completed: true },
+    });
+    const [original] = await queue.getAll();
+    // Simulate sync failure: mutate retry counter and re-persist
+    original.payload._retries = 2;
+    await queue.enqueueRaw(original);
+
+    const items = await queue.getAll();
+    expect(items).toHaveLength(1);
+    expect(items[0].id).toBe(original.id);
+    expect(items[0].timestamp).toBe(original.timestamp);
+    expect(items[0].payload._retries).toBe(2);
+  });
 });

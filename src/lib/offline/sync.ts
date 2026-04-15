@@ -29,7 +29,11 @@ export async function processQueue(queue: OfflineQueue): Promise<{
       processed++;
     } catch (err) {
       console.error("[offline-sync] Failed to process:", item, err);
+      // Persist the incremented retry counter so MAX_RETRIES actually
+      // applies across sync cycles. Previously this only mutated the
+      // in-memory object, making the retry budget effectively infinite.
       item.payload._retries = retries + 1;
+      await queue.enqueueRaw(item);
       failed++;
     }
   }

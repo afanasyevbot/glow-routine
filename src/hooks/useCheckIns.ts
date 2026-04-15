@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCheckInsForDate, toggleCheckIn, type CheckIn } from "@/lib/db/checkins";
 import { computeDaySummary, upsertDailySummary } from "@/lib/db/summaries";
-import { useOfflineSync } from "@/hooks/useOfflineSync";
+import { useOfflineSync, OFFLINE_SYNC_COMPLETE_EVENT } from "@/hooks/useOfflineSync";
 import { todayKey } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
 
@@ -36,6 +36,14 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
   }, [userId, date, supabase]);
 
   useEffect(() => { fetchCheckIns(); }, [fetchCheckIns]);
+
+  // Refetch once the offline queue drains so check-ins written offline
+  // are visible and any server-side upserts take precedence.
+  useEffect(() => {
+    const handler = () => { fetchCheckIns(); };
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, handler);
+    return () => window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, handler);
+  }, [fetchCheckIns]);
 
   const isCompleted = (itemId: string) => checkIns.get(itemId) ?? false;
 
