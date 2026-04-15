@@ -11,7 +11,15 @@ const PREMIUM_DAILY_LIMIT = 100;
 const hasRedis = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 
 async function checkRateLimit(userId: string, limit: number): Promise<{ allowed: boolean; remaining: number }> {
-  if (!hasRedis) return { allowed: true, remaining: limit }; // no Redis = no limiting
+  if (!hasRedis) {
+    // Fail-closed in production so a missing/misconfigured Redis can't be
+    // used to bypass the daily quota. Dev still degrades open for ergonomics.
+    if (process.env.NODE_ENV === "production") {
+      console.error("[chat] Redis not configured in production — denying request");
+      return { allowed: false, remaining: 0 };
+    }
+    return { allowed: true, remaining: limit };
+  }
 
   try {
     const { Ratelimit } = await import("@upstash/ratelimit");
@@ -26,8 +34,10 @@ async function checkRateLimit(userId: string, limit: number): Promise<{ allowed:
     const { success, remaining } = await ratelimit.limit(userId);
     return { allowed: success, remaining };
   } catch (err) {
-    // Redis misconfigured — degrade gracefully, allow the request
-    console.warn("[chat] Redis rate limit unavailable, skipping:", err);
+    console.warn("[chat] Redis rate limit unavailable:", err);
+    if (process.env.NODE_ENV === "production") {
+      return { allowed: false, remaining: 0 };
+    }
     return { allowed: true, remaining: limit };
   }
 }

@@ -95,6 +95,45 @@ describe("security: routine item input", () => {
     const out = sanitizeText("<style>body{background:url(x)}</style>label");
     expect(out).toBe("label");
   });
+
+  it("strips RTL-override (U+202E) spoofing characters", () => {
+    // "moc.live\u202Egro.live" renders as "moc.livegro.live" flipped
+    const out = sanitizeText("safe\u202Eunsafe");
+    expect(out).toBe("safeunsafe");
+    expect(out).not.toContain("\u202E");
+  });
+
+  it("strips zero-width and invisible formatting characters", () => {
+    const out = sanitizeText("a\u200Bb\u200Cc\u200Dd\u2060e\uFEFFf");
+    expect(out).toBe("abcdef");
+  });
+
+  it("strips all directional isolate/embedding codepoints", () => {
+    // LRE, RLE, PDF, LRO, RLO, LRI, RLI, FSI, PDI
+    const invisibles = "\u202A\u202B\u202C\u202D\u2066\u2067\u2068\u2069";
+    const out = sanitizeText(`ok${invisibles}text`);
+    expect(out).toBe("oktext");
+  });
+});
+
+describe("security: push-subscription endpoint shape", () => {
+  function isHttpsUrl(s: string): boolean {
+    try { return new URL(s).protocol === "https:"; } catch { return false; }
+  }
+
+  it("accepts real FCM endpoint", () => {
+    expect(isHttpsUrl("https://fcm.googleapis.com/fcm/send/abc123")).toBe(true);
+  });
+  it("rejects http", () => {
+    expect(isHttpsUrl("http://example.com/push")).toBe(false);
+  });
+  it("rejects javascript: URL", () => {
+    expect(isHttpsUrl("javascript:alert(1)")).toBe(false);
+  });
+  it("rejects garbage", () => {
+    expect(isHttpsUrl("not a url")).toBe(false);
+    expect(isHttpsUrl("")).toBe(false);
+  });
 });
 
 describe("security: image upload validation", () => {

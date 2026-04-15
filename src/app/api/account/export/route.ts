@@ -1,17 +1,25 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
  * GET /api/account/export
  * Returns all user data as a JSON file download.
  * GDPR data portability compliance.
  */
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Rate-limit by user id so one user can't hammer the full-table scan.
+  const ip = request.headers.get("x-forwarded-for") ?? "unknown";
+  const { success } = await checkRateLimit(`export:${user.id}:${ip}`);
+  if (!success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
   const [profile, routines, checkIns, summaries, journal] = await Promise.all([

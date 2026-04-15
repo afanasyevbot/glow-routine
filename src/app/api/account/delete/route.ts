@@ -32,14 +32,20 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    // 1. Delete all photos from storage
-    const { data: files } = await supabase.storage
-      .from("selfies")
-      .list(user.id);
-
-    if (files && files.length > 0) {
+    // 1. Delete all photos from storage. Paginate so large accounts
+    //    actually get full erasure (GDPR) — default list() returns a page.
+    const PAGE = 1000;
+    let offset = 0;
+    // Safety cap; 50k photos per user is far beyond any realistic use.
+    for (let i = 0; i < 50; i++) {
+      const { data: files } = await supabase.storage
+        .from("selfies")
+        .list(user.id, { limit: PAGE, offset });
+      if (!files || files.length === 0) break;
       const paths = files.map((f) => `${user.id}/${f.name}`);
       await supabase.storage.from("selfies").remove(paths);
+      if (files.length < PAGE) break;
+      offset += PAGE;
     }
 
     // 2. Delete auth user (requires service role)
