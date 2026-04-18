@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getCheckInsForDate, toggleCheckIn, type CheckIn } from "@/lib/db/checkins";
 import { computeDaySummary, upsertDailySummary } from "@/lib/db/summaries";
 import { useOfflineSync, OFFLINE_SYNC_COMPLETE_EVENT } from "@/hooks/useOfflineSync";
-import { todayKey } from "@/lib/date";
+import { todayKey, isItemExpectedToday } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
 
 export function useCheckIns(userId: string | null, routineItems: RoutineItem[], onMutate?: () => void) {
@@ -68,11 +68,15 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
       await toggleCheckIn(supabase, userId, itemId, date, newVal);
       navigator.vibrate?.(30);
 
-      // Update daily summary from the ref so rapid toggles don't race
-      const activeItems = routineItems.filter((i) => i.is_active);
+      // Update daily summary from the ref so rapid toggles don't race.
+      // Only count items expected today — rest-day every_other_day items
+      // shouldn't inflate the total or block a perfect day.
+      const expectedItems = routineItems.filter(
+        (i) => i.is_active && isItemExpectedToday(i.frequency)
+      );
       const latest = checkInsRef.current;
-      const completedCount = activeItems.filter((i) => latest.get(i.id) ?? false).length;
-      const summary = computeDaySummary(activeItems.length, completedCount);
+      const completedCount = expectedItems.filter((i) => latest.get(i.id) ?? false).length;
+      const summary = computeDaySummary(expectedItems.length, completedCount);
       await upsertDailySummary(supabase, userId, date, summary);
       onMutate?.();
     } catch (err) {
@@ -89,10 +93,12 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
     }
   }
 
-  // Compute progress for a specific tab
+  // Compute progress for a specific tab. Rest-day every_other_day items
+  // are excluded so they don't block a tab from reaching 100%.
   function tabProgress(tabItems: RoutineItem[]) {
-    const total = tabItems.length;
-    const done = tabItems.filter((i) => isCompleted(i.id)).length;
+    const expected = tabItems.filter((i) => isItemExpectedToday(i.frequency));
+    const total = expected.length;
+    const done = expected.filter((i) => isCompleted(i.id)).length;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     return { total, done, pct };
   }

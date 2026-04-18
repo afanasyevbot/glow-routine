@@ -15,14 +15,34 @@ export function dateKey(d: Date): string {
 }
 
 /**
- * Returns true if today is an "on" day for every-other-day items.
+ * Returns true if the given date is an "on" day for every-other-day items.
  * Uses day-of-year so even days = on, odd days = rest.
  */
-export function isEveryOtherDayActive(): boolean {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 0);
-  const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86400000);
+export function isEveryOtherDayActiveForDate(d: Date = new Date()): boolean {
+  const start = new Date(d.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((d.getTime() - start.getTime()) / 86400000);
   return dayOfYear % 2 === 0;
+}
+
+export function isEveryOtherDayActive(): boolean {
+  return isEveryOtherDayActiveForDate(new Date());
+}
+
+/**
+ * Returns true if a routine item is expected to be completed on the given date.
+ * Daily items are always expected; every_other_day items only on active days.
+ */
+export function isItemExpectedOnDate(
+  frequency: string | null | undefined,
+  dateStr?: string
+): boolean {
+  if (frequency !== "every_other_day") return true;
+  const d = dateStr ? new Date(dateStr + "T12:00:00") : new Date();
+  return isEveryOtherDayActiveForDate(d);
+}
+
+export function isItemExpectedToday(frequency: string | null | undefined): boolean {
+  return isItemExpectedOnDate(frequency);
 }
 
 export function formatDateFull(dateStr: string): string {

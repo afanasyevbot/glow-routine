@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { todayKey } from "@/lib/date";
+import { todayKey, isItemExpectedOnDate, dateKey } from "@/lib/date";
 
 export interface DailySummary {
   date: string;
@@ -77,6 +77,64 @@ export async function upsertDailySummary(
     );
 
   if (error) throw error;
+}
+
+/**
+ * Recomputes daily_summaries for the last N days from check_ins data.
+ * Heals summaries that were written with the old (pre-fix) logic that
+ * counted rest-day every_other_day items toward the total, preventing
+ * days from being marked perfect.
+ *
+ * Uses current routine_items (active) as the expected set. This is an
+ * approximation — items added/removed/re-frequency'd since won't be
+ * perfectly represented — but covers the common case.
+ */
+export async function healRecentSummaries(
+  supabase: SupabaseClient,
+  userId: string,
+  lookbackDays = 30
+): Promise<void> {
+  const { data: items, error: itemsErr } = await supabase
+    .from("routine_items")
+    .select("id, frequency, is_active")
+    .eq("user_id", userId)
+    .eq("is_active", true);
+  if (itemsErr || !items || items.length === 0) return;
+
+  const since = new Date();
+  since.setDate(since.getDate() - lookbackDays);
+  const sinceKey = dateKey(since);
+
+  const { data: checkIns, error: ciErr } = await supabase
+    .from("check_ins")
+    .select("routine_item_id, date, completed")
+    .eq("user_id", userId)
+    .gte("date", sinceKey);
+  if (ciErr || !checkIns) return;
+
+  const byDate = new Map<string, Set<string>>();
+  for (const ci of checkIns as { routine_item_id: string; date: string; completed: boolean }[]) {
+    if (!ci.completed) continue;
+    if (!byDate.has(ci.date)) byDate.set(ci.date, new Set());
+    byDate.get(ci.date)!.add(ci.routine_item_id);
+  }
+
+  const today = todayKey();
+  const rows: { user_id: string; date: string; total_items: number; completed_items: number; completion_pct: number; is_perfect_day: boolean }[] = [];
+  for (const [date, completedSet] of Array.from(byDate.entries())) {
+    if (date > today) continue;
+    const expected = (items as { id: string; frequency: string | null }[]).filter((i) =>
+      isItemExpectedOnDate(i.frequency, date)
+    );
+    const completedCount = expected.filter((i) => completedSet.has(i.id)).length;
+    const summary = computeDaySummary(expected.length, completedCount);
+    rows.push({ user_id: userId, date, ...summary });
+  }
+
+  if (rows.length === 0) return;
+  await supabase
+    .from("daily_summaries")
+    .upsert(rows, { onConflict: "user_id,date" });
 }
 
 export async function getRecentSummaries(

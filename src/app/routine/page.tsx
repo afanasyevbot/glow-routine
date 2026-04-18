@@ -54,7 +54,7 @@ function RoutinePageInner() {
 
   const tabItems = itemsByTab(activeTab);
   const eodActive = isEveryOtherDayActive();
-  const progress = tabProgress(tabItems.filter((i) => i.frequency !== "every_other_day" || eodActive));
+  const progress = tabProgress(tabItems);
 
   // Full-screen sparkle when tab reaches 100%
   const [celebrate, setCelebrate] = useState(false);

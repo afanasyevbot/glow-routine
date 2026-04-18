@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getRecentSummaries, calculateStreak, type DailySummary } from "@/lib/db/summaries";
+import { getRecentSummaries, calculateStreak, healRecentSummaries, type DailySummary } from "@/lib/db/summaries";
 import { dateKey } from "@/lib/date";
 
 export function useStreaks(userId: string | null) {
@@ -11,10 +11,20 @@ export function useStreaks(userId: string | null) {
   const supabaseRef = useRef(createClient());
   const supabase = supabaseRef.current;
 
+  const healedRef = useRef(false);
   const fetchStreaks = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
     try {
+      // One-shot heal per session: recompute recent daily_summaries from
+      // check_ins so old rows written before the every_other_day fix don't
+      // permanently break the streak chain.
+      if (!healedRef.current) {
+        healedRef.current = true;
+        try { await healRecentSummaries(supabase, userId, 60); } catch (e) {
+          console.warn("[useStreaks] heal failed:", e);
+        }
+      }
       const data = await getRecentSummaries(supabase, userId, 60);
       setSummaries(data);
       setStreak(calculateStreak(data));
