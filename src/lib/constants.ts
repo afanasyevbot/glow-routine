@@ -29,7 +29,7 @@ export const SKIN_CONCERNS = [
   "fine-lines", "dark-circles", "texture", "sensitivity", "scarring",
 ] as const;
 
-export const AFFIRMATIONS = [
+export const MORNING_AFFIRMATIONS = [
   { icon: "🌸", text: "You are absolutely gorgeous, inside and out." },
   { icon: "✨", text: "You are glowing — your skin and your energy." },
   { icon: "💜", text: "You are doing all the right things. Keep going." },
@@ -50,7 +50,9 @@ export const AFFIRMATIONS = [
   { icon: "🌷", text: "Showing up for your routine is showing up for yourself." },
   { icon: "💝", text: "You are loved, you are enough, you are more than enough." },
   { icon: "🔮", text: "Your future self is so proud of what you're doing right now." },
-  // Bible verses
+];
+
+export const EVENING_VERSES = [
   { icon: "📖", text: "\"I can do all things through Christ who strengthens me.\" — Philippians 4:13" },
   { icon: "🙏", text: "\"She is clothed with strength and dignity; she can laugh at the days to come.\" — Proverbs 31:25" },
   { icon: "✝️", text: "\"The Lord your God is with you, the Mighty Warrior who saves.\" — Zephaniah 3:17" },
@@ -62,3 +64,6 @@ export const AFFIRMATIONS = [
   { icon: "💜", text: "\"Trust in the Lord with all your heart and lean not on your own understanding.\" — Proverbs 3:5" },
   { icon: "✨", text: "\"Your beauty should not come from outward adornment... Rather, it should be that of your inner self, the unfading beauty of a gentle and quiet spirit.\" — 1 Peter 3:3-4" },
 ];
+
+// Kept for any existing imports — combines both pools in original order
+export const AFFIRMATIONS = [...MORNING_AFFIRMATIONS, ...EVENING_VERSES];

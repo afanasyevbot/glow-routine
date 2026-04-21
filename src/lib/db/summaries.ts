@@ -131,10 +131,15 @@ export async function healRecentSummaries(
     rows.push({ user_id: userId, date, ...summary });
   }
 
-  if (rows.length === 0) return;
+  // Only upsert rows where we computed a perfect day.
+  // This prevents downgrading past perfect days when new items have been
+  // added to the routine since those days (current item set would make old
+  // days look incomplete, incorrectly breaking the streak).
+  const perfectRows = rows.filter((r) => r.is_perfect_day);
+  if (perfectRows.length === 0) return;
   await supabase
     .from("daily_summaries")
-    .upsert(rows, { onConflict: "user_id,date" });
+    .upsert(perfectRows, { onConflict: "user_id,date" });
 }
 
 export async function getRecentSummaries(

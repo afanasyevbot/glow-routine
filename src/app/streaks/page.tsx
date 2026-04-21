@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useStreaks } from "@/hooks/useStreaks";
+import { useNotes } from "@/hooks/useNotes";
 import { Card } from "@/components/ui/Card";
 import { WeekDots } from "@/components/WeekDots";
 import { StreakGrid } from "@/components/StreakGrid";
@@ -10,20 +11,22 @@ import { AffirmationCard } from "@/components/AffirmationCard";
 import { BadgeGrid } from "@/components/BadgeGrid";
 import { WeeklyReport } from "@/components/WeeklyReport";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { SkincareNotes } from "@/components/SkincareNotes";
 import { computeBadges } from "@/lib/badges";
 import { computeWeeklyReport } from "@/lib/weekly-report";
 
 export default function StreaksPage() {
   const [userId, setUserId] = useState<string | null>(null);
-  const supabase = createClient();
+  const supabaseRef = useRef(createClient());
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
+    supabaseRef.current.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) setUserId(data.user.id);
     });
-  }, [supabase]);
+  }, []);
 
   const { streak, summaries, totalPerfectDays, getWeekData, loading } = useStreaks(userId);
+  const { notes, loading: notesLoading, add: addNote, remove: deleteNote } = useNotes(userId);
   const weekData = getWeekData();
   const badges = computeBadges(streak, totalPerfectDays, summaries);
   const weeklyReport = computeWeeklyReport(summaries, streak);
@@ -110,6 +113,14 @@ export default function StreaksPage() {
                 ))}
               </>
             )}
+
+            {/* Skincare notes */}
+            <SkincareNotes
+              notes={notes}
+              loading={notesLoading}
+              onAdd={addNote}
+              onDelete={deleteNote}
+            />
           </>
         )}
 
