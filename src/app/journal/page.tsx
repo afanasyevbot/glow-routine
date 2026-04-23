@@ -19,7 +19,7 @@ export default function JournalPage() {
     });
   }, [supabase]);
 
-  const { entries, uploadSelfie, removeEntry, uploading, loading, error } = useJournal(userId);
+  const { entries, uploadSelfie, removeEntry, updateNote, uploading, loading, error } = useJournal(userId);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -50,7 +50,7 @@ export default function JournalPage() {
               message="Take your first selfie to start tracking your glow"
             />
           ) : (
-            <PhotoTimeline entries={entries} onDelete={removeEntry} />
+            <PhotoTimeline entries={entries} onDelete={removeEntry} onUpdateNote={updateNote} />
           )}
         </div>
 

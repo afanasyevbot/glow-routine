@@ -57,6 +57,18 @@ export async function createJournalEntry(
   return data as JournalEntry;
 }
 
+export async function updateJournalNote(
+  supabase: SupabaseClient,
+  entryId: string,
+  note: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("journal_entries")
+    .update({ note })
+    .eq("id", entryId);
+  if (error) throw error;
+}
+
 export async function deleteJournalEntry(
   supabase: SupabaseClient,
   entryId: string,

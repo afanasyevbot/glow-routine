@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getJournalEntries, createJournalEntry, deleteJournalEntry, type JournalEntry } from "@/lib/db/journal";
+import { getJournalEntries, createJournalEntry, deleteJournalEntry, updateJournalNote, type JournalEntry } from "@/lib/db/journal";
 import { processImageForUpload } from "@/lib/image-utils";
 import { todayKey } from "@/lib/date";
 
@@ -75,5 +75,14 @@ export function useJournal(userId: string | null) {
     }
   }
 
-  return { entries, uploadSelfie, removeEntry, uploading, loading, error, refetch: fetchEntries };
+  async function updateNote(entryId: string, note: string) {
+    try {
+      await updateJournalNote(supabase, entryId, note);
+      setEntries((prev) => prev.map((e) => e.id === entryId ? { ...e, note } : e));
+    } catch (err) {
+      console.error("[useJournal] updateNote error:", err);
+    }
+  }
+
+  return { entries, uploadSelfie, removeEntry, updateNote, uploading, loading, error, refetch: fetchEntries };
 }
