@@ -92,7 +92,7 @@ async function processItem(supabase: ReturnType<typeof createClient>, item: Queu
       const { itemId: deleteId } = item.payload as { itemId: string };
       const { error } = await supabase
         .from("routine_items")
-        .update({ is_active: false })
+        .update({ is_active: false, deleted_at: new Date().toISOString() })
         .eq("id", deleteId);
       if (error) throw error;
       break;

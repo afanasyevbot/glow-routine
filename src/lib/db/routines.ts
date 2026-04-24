@@ -15,6 +15,7 @@ export interface RoutineItem {
   step_order: number;
   is_active: boolean;
   created_at: string;
+  deleted_at: string | null;
   // Replenishment fields
   started_at: string | null;
   bottle_size_ml: number | null;
@@ -92,10 +93,11 @@ export async function updateRoutineItem(
 }
 
 export async function deleteRoutineItem(supabase: SupabaseClient, itemId: string) {
-  // Soft delete
+  // Soft delete — set deleted_at so streak logic can still reconstruct
+  // the expected set for dates before the delete.
   const { error } = await supabase
     .from("routine_items")
-    .update({ is_active: false })
+    .update({ is_active: false, deleted_at: new Date().toISOString() })
     .eq("id", itemId);
 
   if (error) throw error;
