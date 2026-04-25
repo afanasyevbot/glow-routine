@@ -67,7 +67,7 @@ export async function addRoutineItem(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) throw new Error(mapInsertError(error));
   return data as RoutineItem;
 }
 
@@ -101,6 +101,13 @@ export async function deleteRoutineItem(supabase: SupabaseClient, itemId: string
     .eq("id", itemId);
 
   if (error) throw error;
+}
+
+export function mapInsertError(err: { code?: string; message?: string }): string {
+  if (err?.code === "23505") {
+    return "That item is already in your routine for this tab.";
+  }
+  return err?.message ?? "Something went wrong.";
 }
 
 export async function reorderRoutineItems(
