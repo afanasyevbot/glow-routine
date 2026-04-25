@@ -20,7 +20,7 @@
     "@upstash/redis": "^1.37.0",
     "browser-image-compression": "^2.0.2",
     "idb": "^8.0.3",
-    "next": "14.2.35",
+    "next": "16.2.4",
     "posthog-js": "^1.367.0",
     "react": "^18",
     "react-dom": "^18",
