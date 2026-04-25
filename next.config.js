@@ -1,3 +1,5 @@
+const { withSentryConfig } = require("@sentry/nextjs");
+
 const withSerwist = require("@serwist/next").default({
   swSrc: "serwist.config.ts",
   swDest: "public/sw.js",
@@ -26,4 +28,4 @@ const nextConfig = {
   ],
 };
 
-module.exports = withBundleAnalyzer(withSerwist(nextConfig));
+module.exports = withSentryConfig(withBundleAnalyzer(withSerwist(nextConfig)), { silent: true });
