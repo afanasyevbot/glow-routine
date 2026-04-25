@@ -44,35 +44,42 @@ function prevDay(dateStr: string): string {
   return dateKey(d);
 }
 
+const ACTIVE_DAY_THRESHOLD = 0.25;
+
 /**
  * Evaluate a single day. Returns:
- *   - "perfect"  → every expected item was completed (count toward streak)
+ *   - "active"   → ≥25% of expected items completed (counts toward streak)
  *   - "rest"     → nothing expected that day (skip, don't break)
- *   - "broken"   → something expected wasn't completed (end streak)
+ *   - "broken"   → expected items exist but completion is below threshold
+ *
+ * "Showing up" semantics with a floor: a single tap at 11:59pm shouldn't
+ * game the streak, but missing one product on a busy night shouldn't kill it.
  */
 function evaluateDay(
   items: StreakItem[],
   completedByDate: Map<string, Set<string>>,
   dateStr: string,
-): "perfect" | "rest" | "broken" {
+): "active" | "rest" | "broken" {
   const expected = items.filter((i) => isExpectedOn(i, dateStr));
   if (expected.length === 0) return "rest";
   const completedSet = completedByDate.get(dateStr) ?? new Set<string>();
+  let completed = 0;
   for (const item of expected) {
-    if (!completedSet.has(item.id)) return "broken";
+    if (completedSet.has(item.id)) completed++;
   }
-  return "perfect";
+  if (completed === 0) return "broken";
+  return completed / expected.length >= ACTIVE_DAY_THRESHOLD ? "active" : "broken";
 }
 
 /**
  * Pure streak calculation from raw check-ins and routine items.
  *
  * Rules:
- *  - "Perfect day" = every routine item expected on that date was completed.
+ *  - "Active day" = at least one expected item was completed.
  *  - Rest days (nothing expected) are skipped — they neither count nor break.
- *  - Today is tolerated if in-progress: we start from yesterday if today
- *    is not yet perfect, so the streak doesn't show 0 mid-routine.
- *  - Walks backward until it hits a broken day or runs out of lookback.
+ *  - Today is tolerated if not yet active: we start from yesterday so the
+ *    streak doesn't show 0 mid-morning before the user opens the app.
+ *  - Walks backward until it hits a fully-broken day or runs out of lookback.
  *
  * @param today  Injected YYYY-MM-DD — never call todayKey() inside so tests
  *               can pin time without mocking.
@@ -96,14 +103,14 @@ export function calculateStreakFromRaw(
   const todayResult = evaluateDay(items, completedByDate, today);
 
   if (todayResult === "broken") {
-    // Today is in-progress — start counting from yesterday so a streak of
-    // perfect prior days stays visible while the user works through today.
+    // Today not yet started — start counting from yesterday so the streak
+    // stays visible before the user has opened the app today.
     cursor = prevDay(today);
   }
 
   for (let i = 0; i < maxDays; i++) {
     const result = evaluateDay(items, completedByDate, cursor);
-    if (result === "perfect") {
+    if (result === "active") {
       streak++;
     } else if (result === "broken") {
       break;

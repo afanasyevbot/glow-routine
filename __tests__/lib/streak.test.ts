@@ -37,23 +37,52 @@ describe("calculateStreakFromRaw", () => {
     expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(3);
   });
 
-  it("tolerates today in progress (counts from yesterday)", () => {
+  it("counts today as active if any item is checked", () => {
     const items = [item({ id: "a" }), item({ id: "b" })];
-    // yesterday: both done. today: only 'a' done (still in progress).
+    // yesterday: both done. today: only 'a' done — still counts as active.
     const checkIns = [
       checkIn("a", "2026-04-22"),
       checkIn("b", "2026-04-22"),
       checkIn("a", "2026-04-23"),
     ];
-    expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(1);
+    expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(2);
   });
 
-  it("breaks on a non-perfect past day", () => {
+  it("does not break on a partially-completed past day (any check-in counts)", () => {
     const items = [item({ id: "a" }), item({ id: "b" })];
     const checkIns = [
       ...completeEveryDay(["a", "b"], ["2026-04-23", "2026-04-22"]),
-      // 2026-04-21: only 'a' completed
+      // 2026-04-21: only 'a' completed — still active
       checkIn("a", "2026-04-21"),
+    ];
+    expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(3);
+  });
+
+  it("breaks when completion is below 25% threshold (e.g. 1 of 27)", () => {
+    const items = Array.from({ length: 27 }, (_, i) => item({ id: `i${i}` }));
+    // yesterday: only 1 of 27 done (~3.7%) → below floor → broken
+    const checkIns = [
+      ...completeEveryDay(items.map((it) => it.id), ["2026-04-23"]),
+      checkIn("i0", "2026-04-22"),
+    ];
+    expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(1);
+  });
+
+  it("counts day as active at exactly 25% completion", () => {
+    const items = Array.from({ length: 4 }, (_, i) => item({ id: `i${i}` }));
+    // yesterday: 1 of 4 = 25% → active
+    const checkIns = [
+      ...completeEveryDay(items.map((it) => it.id), ["2026-04-23"]),
+      checkIn("i0", "2026-04-22"),
+    ];
+    expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(2);
+  });
+
+  it("breaks on a past day with zero check-ins", () => {
+    const items = [item({ id: "a" }), item({ id: "b" })];
+    const checkIns = [
+      ...completeEveryDay(["a", "b"], ["2026-04-23", "2026-04-22"]),
+      // 2026-04-21: nothing completed → broken
     ];
     expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(2);
   });

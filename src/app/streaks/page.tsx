@@ -60,7 +60,7 @@ export default function StreaksPage() {
                 <div className="text-[13px] font-medium text-glow-text">🔥 Current streak</div>
                 <div className="text-right">
                   <div className="text-[22px] font-bold text-glow-primary">{streak} day{streak !== 1 ? "s" : ""}</div>
-                  <div className="text-[11px] text-glow-muted">Perfect days</div>
+                  <div className="text-[11px] text-glow-muted">Active days</div>
                 </div>
               </div>
               <WeekDots days={weekData} />
