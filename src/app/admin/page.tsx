@@ -24,6 +24,15 @@ export default async function AdminPage({
     else lookupError = "No user with that email.";
   }
 
+  const { data: dropsData } = await supabase.rpc("admin_recent_streak_drops");
+  const drops = (dropsData ?? []) as Array<{
+    user_id: string;
+    email: string;
+    streak_today: number;
+    streak_yesterday: number;
+    drop: number;
+  }>;
+
   return (
     <div style={{ padding: 24, fontFamily: "system-ui", maxWidth: 720 }}>
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 16 }}>Admin · Streak Debug</h1>
@@ -45,6 +54,36 @@ export default async function AdminPage({
             View streak evaluation for {target.email}
           </a>
         </p>
+      )}
+
+      <h2 style={{ fontSize: 18, fontWeight: 600, marginTop: 32 }}>Streak drops since yesterday</h2>
+      {drops.length === 0 ? (
+        <p style={{ color: "#666", marginTop: 8 }}>No drops of 2+ days.</p>
+      ) : (
+        <table style={{ marginTop: 8, borderCollapse: "collapse", width: "100%" }}>
+          <thead>
+            <tr style={{ textAlign: "left", borderBottom: "1px solid #ddd" }}>
+              <th style={{ padding: 6 }}>Email</th>
+              <th style={{ padding: 6 }}>Yesterday</th>
+              <th style={{ padding: 6 }}>Today</th>
+              <th style={{ padding: 6 }}>Drop</th>
+              <th style={{ padding: 6 }}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {drops.map((d) => (
+              <tr key={d.user_id} style={{ borderBottom: "1px solid #f0f0f0" }}>
+                <td style={{ padding: 6 }}>{d.email}</td>
+                <td style={{ padding: 6 }}>{d.streak_yesterday}</td>
+                <td style={{ padding: 6 }}>{d.streak_today}</td>
+                <td style={{ padding: 6, color: "crimson" }}>−{d.drop}</td>
+                <td style={{ padding: 6 }}>
+                  <a href={`/admin/streak-debug/${d.user_id}`} style={{ color: "#7a4d8e" }}>debug</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   );
