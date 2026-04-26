@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createServerSupabase as createClient } from "@/lib/supabase/server";
+import { serverEnv } from "@/lib/env";
 
 // ── Rate limits ────────────────────────────────────────────────────────────────
 // Free tier: 20 messages/day. Premium tier: 100 messages/day.
@@ -42,8 +43,12 @@ async function checkRateLimit(userId: string, limit: number): Promise<{ allowed:
   }
 }
 
-// ── Anthropic client ───────────────────────────────────────────────────────────
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+// ── Anthropic client (lazy: env validated on first use) ───────────────────────
+let _anthropic: Anthropic | null = null;
+function anthropic(): Anthropic {
+  if (!_anthropic) _anthropic = new Anthropic({ apiKey: serverEnv().ANTHROPIC_API_KEY });
+  return _anthropic;
+}
 
 const MODEL           = "claude-haiku-4-5-20251001";
 const MAX_OUTPUT_TOKENS = 400;
@@ -144,7 +149,7 @@ You know their routine, so be specific. Don't give generic advice when you can r
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          const claudeStream = anthropic.messages.stream({
+          const claudeStream = anthropic().messages.stream({
             model: MODEL,
             max_tokens: MAX_OUTPUT_TOKENS,
             system: systemPrompt,

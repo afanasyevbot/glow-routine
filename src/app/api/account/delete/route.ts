@@ -1,6 +1,7 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { serverEnv } from "@/lib/env";
 
 /**
  * DELETE /api/account/delete
@@ -52,7 +53,7 @@ export async function DELETE(request: Request) {
     // DB records cascade-delete from profiles → auth.users FK
     const adminClient = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
+      serverEnv().SUPABASE_SERVICE_ROLE_KEY
     );
     const { error } = await adminClient.auth.admin.deleteUser(user.id);
 
