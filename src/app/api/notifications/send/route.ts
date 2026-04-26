@@ -65,7 +65,18 @@ export async function POST(request: NextRequest) {
 
   let sent = 0;
   let failed = 0;
-  const stale: string[] = [];
+  const stale: string[] = [];        // delete: definitively gone (410/404) or too many soft failures
+  const softFailed: string[] = [];   // bump consecutive_failures
+  const succeeded: string[] = [];    // reset consecutive_failures to 0
+  const SOFT_FAILURE_THRESHOLD = 3;
+
+  // Pre-load current failure counts so we can decide when soft failures
+  // have crossed the threshold without an extra round-trip per subscription.
+  const { data: failureRows } = await supabase
+    .from("push_subscriptions")
+    .select("endpoint, consecutive_failures")
+    .in("endpoint", subscriptions.map((s) => s.endpoint));
+  const failureCounts = new Map((failureRows || []).map((r) => [r.endpoint, r.consecutive_failures ?? 0]));
 
   for (const sub of subscriptions) {
     const profile = profileMap.get(sub.user_id);
@@ -122,22 +133,51 @@ export async function POST(request: NextRequest) {
         payload,
       );
       sent++;
+      succeeded.push(sub.endpoint);
     } catch (err: unknown) {
       failed++;
-      // Remove stale subscriptions (410 Gone or 404)
       const status = (err as { statusCode?: number }).statusCode;
       if (status === 410 || status === 404) {
+        // Definitively gone — drop immediately
         stale.push(sub.endpoint);
+      } else {
+        // Soft failure (timeout, 5xx, network). Bump counter; if this push
+        // pushes it over the threshold, drop the sub.
+        const next = (failureCounts.get(sub.endpoint) ?? 0) + 1;
+        if (next >= SOFT_FAILURE_THRESHOLD) {
+          stale.push(sub.endpoint);
+        } else {
+          softFailed.push(sub.endpoint);
+        }
       }
     }
   }
 
-  // Clean up stale subscriptions
   if (stale.length > 0) {
+    await supabase.from("push_subscriptions").delete().in("endpoint", stale);
+  }
+  if (softFailed.length > 0) {
+    // Bump per-row counter via RPC-style update; one round-trip per failure
+    // is acceptable given small N. If this list ever grows large, replace
+    // with a single statement using `update ... set ... = ... + 1 from values`.
+    const nowIso = new Date().toISOString();
+    await Promise.all(
+      softFailed.map((endpoint) =>
+        supabase
+          .from("push_subscriptions")
+          .update({
+            consecutive_failures: (failureCounts.get(endpoint) ?? 0) + 1,
+            last_failed_at: nowIso,
+          })
+          .eq("endpoint", endpoint),
+      ),
+    );
+  }
+  if (succeeded.length > 0) {
     await supabase
       .from("push_subscriptions")
-      .delete()
-      .in("endpoint", stale);
+      .update({ consecutive_failures: 0, last_failed_at: null })
+      .in("endpoint", succeeded);
   }
 
   return NextResponse.json({ sent, failed, staleRemoved: stale.length });
