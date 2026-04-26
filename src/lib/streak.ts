@@ -26,7 +26,7 @@ export interface StreakCheckIn {
  *  - daily → always expected.
  *  - every_other_day → expected only on "on" days (global parity for now).
  */
-function isExpectedOn(item: StreakItem, dateStr: string): boolean {
+export function isExpectedOn(item: StreakItem, dateStr: string): boolean {
   const createdKey = item.created_at.slice(0, 10);
   if (createdKey > dateStr) return false;
   if (item.deleted_at) {

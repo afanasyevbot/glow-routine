@@ -2,21 +2,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { DailySummary } from "@/lib/db/summaries";
-import { calculateStreakFromRaw, type StreakItem, type StreakCheckIn } from "@/lib/streak";
-import { dateKey, todayKey, isEveryOtherDayActiveForDate } from "@/lib/date";
+import { calculateStreakFromRaw, isExpectedOn, type StreakItem, type StreakCheckIn } from "@/lib/streak";
+import { dateKey, todayKey } from "@/lib/date";
 
 const LOOKBACK_DAYS = 90;
-
-function isExpectedOn(item: StreakItem, dateStr: string): boolean {
-  const createdKey = item.created_at.slice(0, 10);
-  if (createdKey > dateStr) return false;
-  if (item.deleted_at) {
-    const deletedKey = item.deleted_at.slice(0, 10);
-    if (deletedKey < dateStr) return false;
-  }
-  if (item.frequency !== "every_other_day") return true;
-  return isEveryOtherDayActiveForDate(new Date(dateStr + "T12:00:00"));
-}
 
 /**
  * Compute per-day summaries client-side from raw check-ins and items.
