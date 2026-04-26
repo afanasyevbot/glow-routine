@@ -74,17 +74,18 @@ export async function deleteJournalEntry(
   entryId: string,
   photoPath: string
 ) {
-  // Delete photo from storage first
-  const { error: storageError } = await supabase.storage
-    .from("selfies")
-    .remove([photoPath]);
-  if (storageError) console.error("[journal] storage delete error:", storageError);
-
-  // Then delete DB record
+  // DB first: if it fails, nothing is deleted and the user can retry safely.
+  // If the storage delete later fails, the photo is orphaned (recoverable via
+  // a sweep) but the UI stays consistent — far less bad than a DB row pointing
+  // at a missing photo.
   const { error } = await supabase
     .from("journal_entries")
     .delete()
     .eq("id", entryId);
-
   if (error) throw error;
+
+  const { error: storageError } = await supabase.storage
+    .from("selfies")
+    .remove([photoPath]);
+  if (storageError) console.error("[journal] orphaned photo, storage delete failed:", photoPath, storageError);
 }
