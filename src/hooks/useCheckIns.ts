@@ -20,6 +20,12 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
   const checkInsRef = useRef(checkIns);
   checkInsRef.current = checkIns;
 
+  // Tracks which itemIds have an in-flight toggle. Without this, a rapid
+  // double-tap queues two writes — both flip from the same starting value,
+  // so the second one re-flips and we end up with the wrong state plus a
+  // wasted round-trip.
+  const inFlightRef = useRef<Set<string>>(new Set());
+
   const fetchCheckIns = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
@@ -49,6 +55,9 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
 
   async function toggle(itemId: string) {
     if (!userId) return;
+    if (inFlightRef.current.has(itemId)) return;
+    inFlightRef.current.add(itemId);
+
     const current = isCompleted(itemId);
     const newVal = !current;
 
@@ -79,6 +88,8 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
         setCheckIns(revertedMap);
       }
       console.error("[useCheckIns] toggle error:", err);
+    } finally {
+      inFlightRef.current.delete(itemId);
     }
   }
 

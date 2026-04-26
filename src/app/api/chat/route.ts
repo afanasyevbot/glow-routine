@@ -53,6 +53,12 @@ function anthropic(): Anthropic {
 const MODEL           = "claude-haiku-4-5-20251001";
 const MAX_OUTPUT_TOKENS = 400;
 
+// Cap how many turns of history we send to Claude. Keeps context tight so the
+// model stays on-routine and per-request token cost stays bounded — clients
+// can still POST up to MAX_HISTORY_MESSAGES, we just truncate before sending.
+const MAX_RECENT_MESSAGES = 10;
+const MAX_HISTORY_MESSAGES = 100;
+
 // ── POST /api/chat ─────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
@@ -84,7 +90,7 @@ export async function POST(req: NextRequest) {
     if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
       return NextResponse.json({ error: "No messages" }, { status: 400 });
     }
-    if (rawMessages.length > 100) {
+    if (rawMessages.length > MAX_HISTORY_MESSAGES) {
       return NextResponse.json({ error: "Too many messages" }, { status: 400 });
     }
 
@@ -153,7 +159,7 @@ You know their routine, so be specific. Don't give generic advice when you can r
             model: MODEL,
             max_tokens: MAX_OUTPUT_TOKENS,
             system: systemPrompt,
-            messages: messages.slice(-10),
+            messages: messages.slice(-MAX_RECENT_MESSAGES),
           });
 
           for await (const chunk of claudeStream) {

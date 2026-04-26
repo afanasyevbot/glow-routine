@@ -103,27 +103,26 @@ export async function POST(request: NextRequest) {
     const userNow = new Date(now.toLocaleString("en-US", { timeZone: tz }));
     const userTotalMinutes = userNow.getHours() * 60 + userNow.getMinutes();
 
-    let shouldSend = false;
-    let period = "";
-
-    // Directional window: fire if we are within 10 minutes AFTER the scheduled time.
-    // e.g. reminder at 13:15, cron runs at 13:10 and 13:20 —
+    // Directional window: fire if we are within WINDOW_MINUTES AFTER the
+    // scheduled time. e.g. reminder at 13:15, cron runs at 13:10 and 13:20 —
     //   13:10 → diff = -5 → negative → skip
     //   13:20 → diff = +5 → 0 ≤ 5 < 10 → send ✓
     // This guarantees exactly ONE send per cron cycle, for any reminder time.
-    if (profile.reminder_am_enabled) {
-      const amTotal = parseHHMM(profile.reminder_am_time) ?? parseHHMM("08:00")!;
-      const diff = ((userTotalMinutes - amTotal) + 1440) % 1440;
-      if (diff < 10) { shouldSend = true; period = "morning"; }
+    const WINDOW_MINUTES = 10;
+    const isWithinWindow = (scheduled: string | null | undefined, fallback: string) => {
+      const target = parseHHMM(scheduled) ?? parseHHMM(fallback)!;
+      const diff = ((userTotalMinutes - target) + 1440) % 1440;
+      return diff < WINDOW_MINUTES;
+    };
+
+    let period: "morning" | "evening" | null = null;
+    if (profile.reminder_am_enabled && isWithinWindow(profile.reminder_am_time, "08:00")) {
+      period = "morning";
+    } else if (profile.reminder_pm_enabled && isWithinWindow(profile.reminder_pm_time, "20:00")) {
+      period = "evening";
     }
 
-    if (profile.reminder_pm_enabled) {
-      const pmTotal = parseHHMM(profile.reminder_pm_time) ?? parseHHMM("20:00")!;
-      const diff = ((userTotalMinutes - pmTotal) + 1440) % 1440;
-      if (diff < 10) { shouldSend = true; period = "evening"; }
-    }
-
-    if (!shouldSend) continue;
+    if (!period) continue;
 
     const name = profile.display_name || "Glow friend";
     const payload = JSON.stringify({
