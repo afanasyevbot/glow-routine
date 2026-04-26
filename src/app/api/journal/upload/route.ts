@@ -1,9 +1,9 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { createJournalEntry } from "@/lib/db/journal";
+import { ALLOWED_IMAGE_TYPES as ALLOWED_LIST, MAX_UPLOAD_BYTES, journalPhotoPath } from "@/lib/upload-limits";
 
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB, matches client cap in image-utils.ts
+const ALLOWED_IMAGE_TYPES = new Set<string>(ALLOWED_LIST);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TAGS = 20;
 const MAX_TAG_LEN = 40;
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     }
 
     const timestamp = Date.now();
-    const photoPath = `${user.id}/${date}-${timestamp}.jpg`;
+    const photoPath = journalPhotoPath(user.id, date, timestamp);
 
     const bytes = await file.arrayBuffer();
     const { error: uploadError } = await supabase.storage

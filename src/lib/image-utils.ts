@@ -1,7 +1,8 @@
 import imageCompression from "browser-image-compression";
+import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB before compression
+const ALLOWED_TYPES = ALLOWED_IMAGE_TYPES;
+const MAX_FILE_SIZE = MAX_UPLOAD_BYTES;
 
 type ValidationResult =
   | { valid: true }

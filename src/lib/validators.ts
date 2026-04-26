@@ -45,14 +45,13 @@ interface RoutineItemInput {
 export function validateRoutineItem(
   input: RoutineItemInput
 ): ValidationResult<RoutineItemInput> {
-  // Sanitize without truncation first to check length
-  const sanitized = input.name == null ? "" : String(input.name)
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-    .replace(/<[^>]*>/g, "")
-    .trim();
+  // Sanitize without truncation first so we can fail loudly on over-long
+  // input instead of silently truncating. Previously this inlined a partial
+  // copy of sanitizeText that omitted the Unicode control-char strip,
+  // letting RTL/zero-width chars through on `name` only.
+  const sanitized = sanitizeText(input.name);
 
-  if (!sanitized || sanitized.length < 1) {
+  if (!sanitized) {
     return { success: false, error: "name is required" };
   }
   if (sanitized.length > 60) {

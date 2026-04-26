@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getJournalEntries, createJournalEntry, deleteJournalEntry, updateJournalNote, type JournalEntry } from "@/lib/db/journal";
 import { processImageForUpload } from "@/lib/image-utils";
+import { journalPhotoPath } from "@/lib/upload-limits";
 import { todayKey } from "@/lib/date";
 
 export function useJournal(userId: string | null) {
@@ -41,8 +42,7 @@ export function useJournal(userId: string | null) {
 
       const date = todayKey();
       // Use timestamp suffix to allow multiple selfies per day without collision
-      const timestamp = Date.now();
-      const photoPath = `${userId}/${date}-${timestamp}.jpg`;
+      const photoPath = journalPhotoPath(userId, date, Date.now());
 
       // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
