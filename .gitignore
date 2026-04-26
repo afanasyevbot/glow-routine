@@ -2,3 +2,10 @@ node_modules/
 .next/
 .env
 .env.local
+
+# Build caches
+*.tsbuildinfo
+
+# Local-only Claude artifacts (launch.json is intentionally tracked above)
+.claude/audit-*.md
+.claude/settings.local.json
