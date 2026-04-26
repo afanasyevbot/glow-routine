@@ -2,7 +2,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCheckInsForDate, toggleCheckIn, type CheckIn } from "@/lib/db/checkins";
-import { computeDaySummary, upsertDailySummary } from "@/lib/db/summaries";
 import { useOfflineSync, OFFLINE_SYNC_COMPLETE_EVENT } from "@/hooks/useOfflineSync";
 import { todayKey, isItemExpectedToday } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
@@ -67,17 +66,7 @@ export function useCheckIns(userId: string | null, routineItems: RoutineItem[], 
 
       await toggleCheckIn(supabase, userId, itemId, date, newVal);
       navigator.vibrate?.(30);
-
-      // Update daily summary from the ref so rapid toggles don't race.
-      // Only count items expected today — rest-day every_other_day items
-      // shouldn't inflate the total or block a perfect day.
-      const expectedItems = routineItems.filter(
-        (i) => i.is_active && isItemExpectedToday(i.frequency)
-      );
-      const latest = checkInsRef.current;
-      const completedCount = expectedItems.filter((i) => latest.get(i.id) ?? false).length;
-      const summary = computeDaySummary(expectedItems.length, completedCount);
-      await upsertDailySummary(supabase, userId, date, summary);
+      // daily_summaries is recomputed by a Postgres trigger on check_ins.
       onMutate?.();
     } catch (err) {
       // Queue for later sync on network failure

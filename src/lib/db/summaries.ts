@@ -22,22 +22,6 @@ export function computeDaySummary(totalItems: number, completedItems: number) {
   };
 }
 
-export async function upsertDailySummary(
-  supabase: SupabaseClient,
-  userId: string,
-  date: string,
-  summary: ReturnType<typeof computeDaySummary>
-) {
-  const { error } = await supabase
-    .from("daily_summaries")
-    .upsert(
-      { user_id: userId, date, ...summary },
-      { onConflict: "user_id,date" }
-    );
-
-  if (error) throw error;
-}
-
 export async function getRecentSummaries(
   supabase: SupabaseClient,
   userId: string,
