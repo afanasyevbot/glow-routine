@@ -78,15 +78,30 @@ export async function POST(request: NextRequest) {
     .in("endpoint", subscriptions.map((s) => s.endpoint));
   const failureCounts = new Map((failureRows || []).map((r) => [r.endpoint, r.consecutive_failures ?? 0]));
 
+  // Parse "HH:MM" → minutes-since-midnight, or null if malformed.
+  // Profile page writes via <input type="time">, but legacy/seed rows
+  // could be invalid; better to skip than to fire NaN comparisons.
+  const parseHHMM = (s: string | null | undefined): number | null => {
+    if (!s) return null;
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s);
+    if (!m) return null;
+    return Number(m[1]) * 60 + Number(m[2]);
+  };
+
   for (const sub of subscriptions) {
     const profile = profileMap.get(sub.user_id);
     if (!profile) continue;
 
-    // Fall back to America/Chicago (not UTC) — all current users are CST
-    const tz = (profile.timezone && profile.timezone !== "UTC") ? profile.timezone : "America/Chicago";
+    // Skip rather than guess: a CST fallback delivers reminders at the wrong
+    // time for any user outside Central. profile/page.tsx auto-detects
+    // timezone on first visit, so the gap should be small.
+    if (!profile.timezone || profile.timezone === "UTC") {
+      console.warn("[notifications/send] skipping sub with no timezone:", sub.user_id);
+      continue;
+    }
+    const tz = profile.timezone;
     const userNow = new Date(now.toLocaleString("en-US", { timeZone: tz }));
-    const userHour = userNow.getHours();
-    const userMinute = userNow.getMinutes();
+    const userTotalMinutes = userNow.getHours() * 60 + userNow.getMinutes();
 
     let shouldSend = false;
     let period = "";
@@ -96,18 +111,14 @@ export async function POST(request: NextRequest) {
     //   13:10 → diff = -5 → negative → skip
     //   13:20 → diff = +5 → 0 ≤ 5 < 10 → send ✓
     // This guarantees exactly ONE send per cron cycle, for any reminder time.
-    const userTotalMinutes = userHour * 60 + userMinute;
-
     if (profile.reminder_am_enabled) {
-      const [amH, amM] = (profile.reminder_am_time || "08:00").split(":").map(Number);
-      const amTotal = amH * 60 + amM;
-      const diff = ((userTotalMinutes - amTotal) + 1440) % 1440; // mod 1440 handles midnight wrap
+      const amTotal = parseHHMM(profile.reminder_am_time) ?? parseHHMM("08:00")!;
+      const diff = ((userTotalMinutes - amTotal) + 1440) % 1440;
       if (diff < 10) { shouldSend = true; period = "morning"; }
     }
 
     if (profile.reminder_pm_enabled) {
-      const [pmH, pmM] = (profile.reminder_pm_time || "20:00").split(":").map(Number);
-      const pmTotal = pmH * 60 + pmM;
+      const pmTotal = parseHHMM(profile.reminder_pm_time) ?? parseHHMM("20:00")!;
       const diff = ((userTotalMinutes - pmTotal) + 1440) % 1440;
       if (diff < 10) { shouldSend = true; period = "evening"; }
     }
