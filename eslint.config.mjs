@@ -1,0 +1,25 @@
+import { FlatCompat } from "@eslint/eslintrc";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const compat = new FlatCompat({ baseDirectory: __dirname });
+
+export default [
+  {
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "out/**",
+      "build/**",
+      "next-env.d.ts",
+      "public/sw.js",
+      "__tests__/**",
+      "next.config.js",
+      "eslint.config.mjs",
+    ],
+  },
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
+];
