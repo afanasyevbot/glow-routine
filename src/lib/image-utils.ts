@@ -9,7 +9,7 @@ type ValidationResult =
   | { valid: false; error: string };
 
 export function validateImageFile(file: File): ValidationResult {
-  if (!ALLOWED_TYPES.includes(file.type)) {
+  if (!(ALLOWED_TYPES as readonly string[]).includes(file.type)) {
     return { valid: false, error: "File must be an image (JPEG, PNG, or WebP)" };
   }
   if (file.size > MAX_FILE_SIZE) {
