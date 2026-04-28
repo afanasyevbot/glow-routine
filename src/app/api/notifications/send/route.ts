@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { serverEnv } from "@/lib/env";
+import { parseHHMM } from "@/lib/parse-hhmm";
 
 /**
  * POST /api/notifications/send
@@ -78,15 +79,6 @@ export async function POST(request: NextRequest) {
     .in("endpoint", subscriptions.map((s) => s.endpoint));
   const failureCounts = new Map((failureRows || []).map((r) => [r.endpoint, r.consecutive_failures ?? 0]));
 
-  // Parse "HH:MM" → minutes-since-midnight, or null if malformed.
-  // Profile page writes via <input type="time">, but legacy/seed rows
-  // could be invalid; better to skip than to fire NaN comparisons.
-  const parseHHMM = (s: string | null | undefined): number | null => {
-    if (!s) return null;
-    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s);
-    if (!m) return null;
-    return Number(m[1]) * 60 + Number(m[2]);
-  };
 
   for (const sub of subscriptions) {
     const profile = profileMap.get(sub.user_id);

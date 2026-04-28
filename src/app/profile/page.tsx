@@ -30,10 +30,9 @@ export default function ProfilePage() {
   // Auto-detect and save timezone so push notifications fire at the correct
   // local time. Re-detect if it's missing OR still set to the 'UTC' default.
   useEffect(() => {
-    if (profile && (!profile.timezone || profile.timezone === "UTC")) {
-      const tz = detectBrowserTimezone();
-      if (tz) update({ timezone: tz });
-    }
+    if (!profile) return;
+    const tz = detectBrowserTimezone();
+    if (tz && tz !== profile.timezone) update({ timezone: tz });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id]);
 

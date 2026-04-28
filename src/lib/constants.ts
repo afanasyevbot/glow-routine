@@ -63,6 +63,7 @@ export const EVENING_VERSES = [
   { icon: "🌿", text: "\"Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.\" — Joshua 1:9" },
   { icon: "💜", text: "\"Trust in the Lord with all your heart and lean not on your own understanding.\" — Proverbs 3:5" },
   { icon: "✨", text: "\"Your beauty should not come from outward adornment... Rather, it should be that of your inner self, the unfading beauty of a gentle and quiet spirit.\" — 1 Peter 3:3-4" },
+  { icon: "🙌", text: "\"Thank you for making me so wonderfully complex! Your workmanship is marvelous—how well I know it.\" — Psalms 139:14 NLT" },
 ];
 
 // Kept for any existing imports — combines both pools in original order
