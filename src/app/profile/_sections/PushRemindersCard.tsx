@@ -56,7 +56,7 @@ export function PushRemindersCard({
             label="Morning reminder"
             enabled={profile?.reminder_am_enabled ?? false}
             time={profile?.reminder_am_time || "08:00"}
-            onToggle={(v) => update({ reminder_am_enabled: v })}
+            onToggle={(v) => update(withTz({ reminder_am_enabled: v, reminder_am_time: profile?.reminder_am_time || "08:00" }))}
             onTimeChange={(value) => {
               if (value !== profile?.reminder_am_time) {
                 update(withTz({ reminder_am_time: value }));
@@ -67,7 +67,7 @@ export function PushRemindersCard({
             label="Evening reminder"
             enabled={profile?.reminder_pm_enabled ?? false}
             time={profile?.reminder_pm_time || "20:00"}
-            onToggle={(v) => update({ reminder_pm_enabled: v })}
+            onToggle={(v) => update(withTz({ reminder_pm_enabled: v, reminder_pm_time: profile?.reminder_pm_time || "20:00" }))}
             onTimeChange={(value) => {
               if (value !== profile?.reminder_pm_time) {
                 update(withTz({ reminder_pm_time: value }));
