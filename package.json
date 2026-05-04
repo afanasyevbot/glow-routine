@@ -12,16 +12,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.91.1",
-    "@sentry/nextjs": "^10.50.0",
+    "@anthropic-ai/sdk": "^0.92.0",
+    "@sentry/nextjs": "^10.51.0",
     "@supabase/ssr": "^0.10.2",
-    "@supabase/supabase-js": "^2.104.1",
+    "@supabase/supabase-js": "^2.105.1",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.37.0",
     "browser-image-compression": "^2.0.2",
     "idb": "^8.0.3",
     "next": "14.2.35",
-    "posthog-js": "^1.372.1",
+    "posthog-js": "^1.372.6",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "web-push": "^3.6.7"
