@@ -118,16 +118,19 @@ export async function POST(request: NextRequest) {
       period = "morning";
     } else if (profile.reminder_pm_enabled && isWithinWindow(profile.reminder_pm_time, "20:00")) {
       period = "evening";
-    } else if (profile.reminder_am_enabled) {
-      // Check nudge window: 2 hours after AM reminder time
-      const nudgeMins = nudgeWindowMinutes(profile.reminder_am_time, "08:00");
-      const diff = ((userTotalMinutes - nudgeMins) + 1440) % 1440;
-      if (diff < WINDOW_MINUTES) period = "am_nudge";
-    } else if (profile.reminder_pm_enabled) {
-      // Check nudge window: 2 hours after PM reminder time
-      const nudgeMins = nudgeWindowMinutes(profile.reminder_pm_time, "20:00");
-      const diff = ((userTotalMinutes - nudgeMins) + 1440) % 1440;
-      if (diff < WINDOW_MINUTES) period = "pm_nudge";
+    } else {
+      // Nudge windows: check AM first, then PM independently.
+      // Must be separate checks (not else-if) so both can fire when both reminders are enabled.
+      if (profile.reminder_am_enabled) {
+        const nudgeMins = nudgeWindowMinutes(profile.reminder_am_time, "08:00");
+        const diff = ((userTotalMinutes - nudgeMins) + 1440) % 1440;
+        if (diff < WINDOW_MINUTES) period = "am_nudge";
+      }
+      if (!period && profile.reminder_pm_enabled) {
+        const nudgeMins = nudgeWindowMinutes(profile.reminder_pm_time, "20:00");
+        const diff = ((userTotalMinutes - nudgeMins) + 1440) % 1440;
+        if (diff < WINDOW_MINUTES) period = "pm_nudge";
+      }
     }
 
     if (!period) continue;
@@ -136,9 +139,7 @@ export async function POST(request: NextRequest) {
     // Skip the nudge if everything is already done.
     if (period === "am_nudge" || period === "pm_nudge") {
       const tabs = period === "am_nudge" ? ["am", "supp-am"] : ["pm", "supp-pm"];
-      const todayStr = new Date(now.toLocaleString("en-US", { timeZone: tz }))
-        .toISOString()
-        .split("T")[0];
+      const todayStr = `${userNow.getFullYear()}-${String(userNow.getMonth() + 1).padStart(2, "0")}-${String(userNow.getDate()).padStart(2, "0")}`;
 
       const { data: items } = await supabase
         .from("routine_items")
