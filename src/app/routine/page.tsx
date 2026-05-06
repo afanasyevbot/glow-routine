@@ -39,12 +39,21 @@ function RoutinePageInner() {
   });
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RoutineItem | null>(null);
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
   const supabase = createClient();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
       if (data.user) {
         setUserId(data.user.id);
+        supabase
+          .from("profiles")
+          .select("banner_message")
+          .eq("id", data.user.id)
+          .single()
+          .then(({ data: profile }: { data: { banner_message: string | null } | null }) => {
+            if (profile?.banner_message) setBannerMessage(profile.banner_message);
+          });
       }
     });
   }, [supabase]);
@@ -101,6 +110,11 @@ function RoutinePageInner() {
       </div>
       <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
 
+      {bannerMessage && (
+        <div className="shrink-0 mx-3.5 mt-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 border border-pink-200 px-4 py-3 text-center shadow-sm">
+          <p className="text-sm font-semibold text-rose-600 tracking-wide">{bannerMessage}</p>
+        </div>
+      )}
       <div className="shrink-0 px-3.5 pt-3">
         <AffirmationCard />
       </div>
