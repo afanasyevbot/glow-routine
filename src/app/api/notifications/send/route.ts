@@ -107,24 +107,84 @@ export async function POST(request: NextRequest) {
       return diff < WINDOW_MINUTES;
     };
 
-    let period: "morning" | "evening" | null = null;
+    const nudgeWindowMinutes = (base: string | null | undefined, fallback: string) => {
+      const base_mins = parseHHMM(base) ?? parseHHMM(fallback)!;
+      const nudge_mins = (base_mins + 120) % 1440;
+      return nudge_mins;
+    };
+
+    let period: "morning" | "evening" | "am_nudge" | "pm_nudge" | null = null;
     if (profile.reminder_am_enabled && isWithinWindow(profile.reminder_am_time, "08:00")) {
       period = "morning";
     } else if (profile.reminder_pm_enabled && isWithinWindow(profile.reminder_pm_time, "20:00")) {
       period = "evening";
+    } else if (profile.reminder_am_enabled) {
+      // Check nudge window: 2 hours after AM reminder time
+      const nudgeMins = nudgeWindowMinutes(profile.reminder_am_time, "08:00");
+      const diff = ((userTotalMinutes - nudgeMins) + 1440) % 1440;
+      if (diff < WINDOW_MINUTES) period = "am_nudge";
+    } else if (profile.reminder_pm_enabled) {
+      // Check nudge window: 2 hours after PM reminder time
+      const nudgeMins = nudgeWindowMinutes(profile.reminder_pm_time, "20:00");
+      const diff = ((userTotalMinutes - nudgeMins) + 1440) % 1440;
+      if (diff < WINDOW_MINUTES) period = "pm_nudge";
     }
 
     if (!period) continue;
 
+    // For nudge periods, check if the relevant routine tabs are fully complete.
+    // Skip the nudge if everything is already done.
+    if (period === "am_nudge" || period === "pm_nudge") {
+      const tabs = period === "am_nudge" ? ["am", "supp-am"] : ["pm", "supp-pm"];
+      const todayStr = new Date(now.toLocaleString("en-US", { timeZone: tz }))
+        .toISOString()
+        .split("T")[0];
+
+      const { data: items } = await supabase
+        .from("routine_items")
+        .select("id")
+        .eq("user_id", sub.user_id)
+        .in("tab", tabs)
+        .is("deleted_at", null);
+
+      if (!items || items.length === 0) continue;
+
+      const itemIds = items.map((i) => i.id);
+
+      const { data: checkins } = await supabase
+        .from("check_ins")
+        .select("routine_item_id")
+        .eq("user_id", sub.user_id)
+        .eq("date", todayStr)
+        .in("routine_item_id", itemIds)
+        .not("completed_at", "is", null);
+
+      const completed = checkins?.length ?? 0;
+      if (completed >= items.length) continue; // 100% done — skip nudge
+    }
+
     const name = profile.display_name || "Glow friend";
-    const payload = JSON.stringify({
-      title: period === "morning" ? "Good morning!" : "Evening glow time!",
-      message:
-        period === "morning"
-          ? `${name}, time for your AM routine ✨`
-          : `${name}, don't forget your PM routine 🌙`,
-      tag: `glow-${period}`,
-    });
+    const AM_NUDGE_MESSAGES = [
+      `Still a few AM steps left, ${name} 🌅`,
+      `Your AM routine isn't quite done yet ✨`,
+      `Don't forget to finish your morning steps, ${name} 🫧`,
+    ];
+    const PM_NUDGE_MESSAGES = [
+      `A few PM steps still missing, ${name} 🌙`,
+      `Don't forget to finish your evening routine ✨`,
+      `Quick check before bed — PM routine isn't done yet 🫧`,
+    ];
+    const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+
+    const payload = JSON.stringify(
+      period === "morning"
+        ? { title: "Good morning!", message: `${name}, time for your AM routine ✨`, tag: "glow-morning" }
+        : period === "evening"
+          ? { title: "Evening glow time!", message: `${name}, don't forget your PM routine 🌙`, tag: "glow-evening" }
+          : period === "am_nudge"
+            ? { title: "AM routine check-in 🌅", message: pick(AM_NUDGE_MESSAGES), tag: "glow-am-nudge", url: "/routine?tab=am" }
+            : { title: "PM routine check-in 🌙", message: pick(PM_NUDGE_MESSAGES), tag: "glow-pm-nudge", url: "/routine?tab=pm" },
+    );
 
     try {
       await webpush.sendNotification(
