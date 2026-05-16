@@ -80,6 +80,19 @@ export async function POST(request: NextRequest) {
   const failureCounts = new Map((failureRows || []).map((r) => [r.endpoint, r.consecutive_failures ?? 0]));
 
 
+  // Pass 1 — classify each subscription into a period (or skip). No DB queries
+  // here; nudge-completion checks happen in one batched pass below.
+  const WINDOW_MINUTES = 10;
+  type Period = "morning" | "evening" | "am_nudge" | "pm_nudge";
+  type Pending = {
+    sub: typeof subscriptions[number];
+    profile: NonNullable<ReturnType<typeof profileMap.get>>;
+    period: Period;
+    todayStr: string;
+  };
+  const pending: Pending[] = [];
+  let skippedNoTz = 0;
+
   for (const sub of subscriptions) {
     const profile = profileMap.get(sub.user_id);
     if (!profile) continue;
@@ -88,11 +101,10 @@ export async function POST(request: NextRequest) {
     // time for any user outside Central. profile/page.tsx auto-detects
     // timezone on first visit, so the gap should be small.
     if (!profile.timezone || profile.timezone === "UTC") {
-      console.warn("[notifications/send] skipping sub with no timezone:", sub.user_id);
+      skippedNoTz++;
       continue;
     }
-    const tz = profile.timezone;
-    const userNow = new Date(now.toLocaleString("en-US", { timeZone: tz }));
+    const userNow = new Date(now.toLocaleString("en-US", { timeZone: profile.timezone }));
     const userTotalMinutes = userNow.getHours() * 60 + userNow.getMinutes();
 
     // Directional window: fire if we are within WINDOW_MINUTES AFTER the
@@ -100,7 +112,6 @@ export async function POST(request: NextRequest) {
     //   13:10 → diff = -5 → negative → skip
     //   13:20 → diff = +5 → 0 ≤ 5 < 10 → send ✓
     // This guarantees exactly ONE send per cron cycle, for any reminder time.
-    const WINDOW_MINUTES = 10;
     const isWithinWindow = (scheduled: string | null | undefined, fallback: string) => {
       const target = parseHHMM(scheduled) ?? parseHHMM(fallback)!;
       const diff = ((userTotalMinutes - target) + 1440) % 1440;
@@ -109,11 +120,10 @@ export async function POST(request: NextRequest) {
 
     const nudgeWindowMinutes = (base: string | null | undefined, fallback: string) => {
       const base_mins = parseHHMM(base) ?? parseHHMM(fallback)!;
-      const nudge_mins = (base_mins + 120) % 1440;
-      return nudge_mins;
+      return (base_mins + 120) % 1440;
     };
 
-    let period: "morning" | "evening" | "am_nudge" | "pm_nudge" | null = null;
+    let period: Period | null = null;
     if (profile.reminder_am_enabled && isWithinWindow(profile.reminder_am_time, "08:00")) {
       period = "morning";
     } else if (profile.reminder_pm_enabled && isWithinWindow(profile.reminder_pm_time, "20:00")) {
@@ -135,33 +145,83 @@ export async function POST(request: NextRequest) {
 
     if (!period) continue;
 
-    // For nudge periods, check if the relevant routine tabs are fully complete.
-    // Skip the nudge if everything is already done.
-    if (period === "am_nudge" || period === "pm_nudge") {
-      const tabs = period === "am_nudge" ? ["am", "supp-am"] : ["pm", "supp-pm"];
-      const todayStr = `${userNow.getFullYear()}-${String(userNow.getMonth() + 1).padStart(2, "0")}-${String(userNow.getDate()).padStart(2, "0")}`;
+    const todayStr = `${userNow.getFullYear()}-${String(userNow.getMonth() + 1).padStart(2, "0")}-${String(userNow.getDate()).padStart(2, "0")}`;
+    pending.push({ sub, profile, period, todayStr });
+  }
 
-      const { data: items } = await supabase
-        .from("routine_items")
-        .select("id")
-        .eq("user_id", sub.user_id)
-        .in("tab", tabs)
-        .is("deleted_at", null);
+  if (skippedNoTz > 0) {
+    console.warn(`[notifications/send] skipped ${skippedNoTz} subs with missing/UTC timezone`);
+  }
 
-      if (!items || items.length === 0) continue;
+  // Pass 2 — batched completion check for nudge candidates.
+  // Was N+1 (two queries per nudge sub). Now: at most 2 queries total.
+  const nudgeCandidates = pending.filter((p) => p.period === "am_nudge" || p.period === "pm_nudge");
+  const completedNudgeKeys = new Set<string>(); // `${userId}|${period}` for nudges to drop
+  if (nudgeCandidates.length > 0) {
+    const userIds = Array.from(new Set(nudgeCandidates.map((p) => p.sub.user_id)));
+    const dates = Array.from(new Set(nudgeCandidates.map((p) => p.todayStr)));
 
-      const itemIds = items.map((i) => i.id);
+    const { data: allItems } = await supabase
+      .from("routine_items")
+      .select("id, user_id, tab")
+      .in("user_id", userIds)
+      .in("tab", ["am", "supp-am", "pm", "supp-pm"])
+      .is("deleted_at", null);
 
-      const { data: checkins } = await supabase
+    const itemIdsForUser = new Map<string, Set<string>>(); // key: `${userId}|${tab}`
+    const allItemIds: string[] = [];
+    for (const it of allItems ?? []) {
+      const key = `${it.user_id}|${it.tab}`;
+      let s = itemIdsForUser.get(key);
+      if (!s) { s = new Set(); itemIdsForUser.set(key, s); }
+      s.add(it.id);
+      allItemIds.push(it.id);
+    }
+
+    const checkinsByUserDate = new Map<string, Set<string>>(); // key: `${userId}|${date}` → completed itemIds
+    if (allItemIds.length > 0) {
+      const { data: allCheckins } = await supabase
         .from("check_ins")
-        .select("routine_item_id")
-        .eq("user_id", sub.user_id)
-        .eq("date", todayStr)
-        .in("routine_item_id", itemIds)
+        .select("user_id, date, routine_item_id")
+        .in("user_id", userIds)
+        .in("date", dates)
+        .in("routine_item_id", allItemIds)
         .not("completed_at", "is", null);
 
-      const completed = checkins?.length ?? 0;
-      if (completed >= items.length) continue; // 100% done — skip nudge
+      for (const ci of allCheckins ?? []) {
+        const key = `${ci.user_id}|${ci.date}`;
+        let s = checkinsByUserDate.get(key);
+        if (!s) { s = new Set(); checkinsByUserDate.set(key, s); }
+        s.add(ci.routine_item_id);
+      }
+    }
+
+    for (const cand of nudgeCandidates) {
+      const tabs = cand.period === "am_nudge" ? ["am", "supp-am"] : ["pm", "supp-pm"];
+      const relevant = new Set<string>();
+      for (const tab of tabs) {
+        const s = itemIdsForUser.get(`${cand.sub.user_id}|${tab}`);
+        if (s) s.forEach((id) => relevant.add(id));
+      }
+      if (relevant.size === 0) {
+        // No items to nudge about — drop
+        completedNudgeKeys.add(`${cand.sub.user_id}|${cand.period}`);
+        continue;
+      }
+      const done = checkinsByUserDate.get(`${cand.sub.user_id}|${cand.todayStr}`) ?? new Set<string>();
+      let completed = 0;
+      relevant.forEach((id) => { if (done.has(id)) completed++; });
+      if (completed >= relevant.size) {
+        completedNudgeKeys.add(`${cand.sub.user_id}|${cand.period}`);
+      }
+    }
+  }
+
+  // Pass 3 — send pushes.
+  for (const { sub, profile, period } of pending) {
+    if ((period === "am_nudge" || period === "pm_nudge") &&
+        completedNudgeKeys.has(`${sub.user_id}|${period}`)) {
+      continue; // routine already done; no nudge
     }
 
     const name = profile.display_name || "Glow friend";

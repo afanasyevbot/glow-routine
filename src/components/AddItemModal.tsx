@@ -8,9 +8,9 @@ import { sanitizeText } from "@/lib/validators";
 interface AddItemModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (item: { name: string; category: string; tab: string; dose: string; note: string; frequency: string }) => Promise<void>;
+  onSave: (item: { name: string; category: string; tab: string; dose: string; note: string; frequency: string; started_at: string | null; estimated_days: number | null }) => Promise<void>;
   defaultTab?: Tab;
-  editItem?: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string } | null;
+  editItem?: { name: string; category: string; tab: string; dose: string; note: string; frequency?: string; started_at?: string | null; estimated_days?: number | null } | null;
 }
 
 export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editItem }: AddItemModalProps) {
@@ -20,6 +20,9 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
   const [dose, setDose] = useState("");
   const [note, setNote] = useState("");
   const [frequency, setFrequency] = useState("daily");
+  const [trackSupply, setTrackSupply] = useState(false);
+  const [startedAt, setStartedAt] = useState(new Date().toISOString().split("T")[0]);
+  const [estimatedDays, setEstimatedDays] = useState("");
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
 
@@ -31,9 +34,15 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
       setDose(editItem.dose);
       setNote(editItem.note);
       setFrequency(editItem.frequency || "daily");
+      setTrackSupply(!!editItem.started_at);
+      setStartedAt(editItem.started_at ?? new Date().toISOString().split("T")[0]);
+      setEstimatedDays(editItem.estimated_days?.toString() ?? "");
     } else {
       setName(""); setCategory("cleanser"); setTab(defaultTab);
       setDose(""); setNote(""); setFrequency("daily");
+      setTrackSupply(false);
+      setStartedAt(new Date().toISOString().split("T")[0]);
+      setEstimatedDays("");
     }
     setNameError("");
   }, [editItem, defaultTab, open]);
@@ -43,7 +52,12 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
     if (!cleanName) { setNameError("Please enter a product name"); return; }
     setSaving(true);
     try {
-      await onSave({ name: cleanName, category, tab, dose, note, frequency });
+      const days = estimatedDays ? parseInt(estimatedDays, 10) : null;
+      await onSave({
+        name: cleanName, category, tab, dose, note, frequency,
+        started_at: trackSupply ? startedAt : null,
+        estimated_days: trackSupply && days && days > 0 ? days : null,
+      });
       onClose();
     } catch {
       setNameError("Failed to save. Try again.");
@@ -133,6 +147,49 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
         maxLength={80}
         className="w-full rounded-xl border-[1.5px] border-[#e0d6e8] bg-white px-3.5 py-3 text-base text-glow-text outline-none focus:border-glow-primary mb-4"
       />
+
+      {/* Track supply toggle */}
+      <div className="mb-4 rounded-xl border-[1.5px] border-[#e0d6e8] bg-white px-3.5 py-3">
+        <button
+          type="button"
+          className="flex w-full items-center justify-between"
+          onClick={() => setTrackSupply((v) => !v)}
+        >
+          <div>
+            <div className="text-sm font-medium text-glow-text">Track supply</div>
+            <div className="text-xs text-glow-muted mt-0.5">Get a badge when running low</div>
+          </div>
+          <div className={`relative h-6 w-10 rounded-full transition-colors duration-200 ${trackSupply ? "bg-glow-primary" : "bg-[#d4c4d4]"}`}>
+            <div className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${trackSupply ? "translate-x-4" : "translate-x-0.5"}`} />
+          </div>
+        </button>
+
+        {trackSupply && (
+          <div className="mt-3 flex gap-2">
+            <div className="flex-1">
+              <div className="text-xs text-glow-muted mb-1">Started on</div>
+              <input
+                type="date"
+                value={startedAt}
+                onChange={(e) => setStartedAt(e.target.value)}
+                className="w-full rounded-xl border-[1.5px] border-[#e0d6e8] bg-white px-3 py-2 text-sm text-glow-text outline-none focus:border-glow-primary"
+              />
+            </div>
+            <div className="w-28">
+              <div className="text-xs text-glow-muted mb-1">Days supply</div>
+              <input
+                type="number"
+                placeholder="Auto"
+                value={estimatedDays}
+                onChange={(e) => setEstimatedDays(e.target.value)}
+                min={1}
+                max={365}
+                className="w-full rounded-xl border-[1.5px] border-[#e0d6e8] bg-white px-3 py-2 text-sm text-glow-text outline-none focus:border-glow-primary"
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>

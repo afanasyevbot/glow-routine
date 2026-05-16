@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Glow Routine
 
-## Getting Started
+A PWA for tracking daily skincare routines — AM/PM checklists, supplement reminders, streaks, journal photos, and an AI advisor.
 
-First, run the development server:
+## Stack
+
+- **Next.js 15** (App Router) — `/src/app`
+- **Supabase** — auth, Postgres, storage
+- **Tailwind CSS** — `/src/components/ui` for primitives
+- **Anthropic** — chat advisor (`/api/chat`)
+- **Web Push** — daily reminders, cron-triggered via GitHub Actions
+- **Vitest + Playwright** — unit + E2E tests
+- **Sentry + PostHog** — error tracking + analytics
+- **Serwist** — service worker / PWA
+
+## Setup
 
 ```bash
+cp .env.local.example .env.local   # fill in keys
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Generate VAPID keys for push notifications once:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx web-push generate-vapid-keys
+```
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  app/              Next.js routes (pages + API)
+    routine/        AM/PM/supplement checklist tabs
+    journal/        photo timeline
+    chat/           AI advisor
+    streaks/        history + week dots
+    api/
+      notifications/send    cron → web-push fan-out
+      chat                  Anthropic streaming
+      account/{export,delete}
+  components/       shared UI (mostly client)
+  lib/
+    db/             Supabase queries (routines, checkins, replenishment, etc.)
+    supabase/       client + server + middleware factories
+    env.ts          required server env validation
+  __tests__/        Vitest + Playwright
+supabase/
+  migrations/       SQL migrations (timestamped)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Notifications
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The cron endpoint at `/api/notifications/send` is hit by a GitHub Action every 10 minutes. It:
 
-## Deploy on Vercel
+1. Pulls all `push_subscriptions` + their `profiles` in two queries.
+2. For each user, checks if "now" in their timezone is within 10 min after their AM or PM reminder time (or a +2hr nudge window if items remain unchecked).
+3. Sends a push and updates `consecutive_failures` / `last_failed_at` for retry hygiene.
+4. Drops subscriptions on 410/404 immediately, or after 3 soft failures.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Cron secret is required via `Authorization: Bearer $CRON_SECRET`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | local dev server |
+| `npm run build` | production build |
+| `npm run typecheck` | TS strict check |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright |
+
+## Deployment
+
+Deploys to Vercel. Environment variables live in the Vercel project settings — keep `.env.local.example` in sync when adding new ones.

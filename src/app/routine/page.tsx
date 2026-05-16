@@ -20,7 +20,7 @@ function isValidTab(value: string | null): value is Tab {
 }
 import { isEveryOtherDayActive, todayKey } from "@/lib/date";
 import type { RoutineItem } from "@/lib/db/routines";
-import { getReplenishInfo, markProductStarted } from "@/lib/db/replenishment";
+import { getReplenishInfo, updateReplenishmentDetails } from "@/lib/db/replenishment";
 
 function autoSelectTab(): Tab {
   const h = new Date().getHours();
@@ -42,19 +42,34 @@ function RoutinePageInner() {
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
   const supabase = createClient();
 
+  const dismissBanner = useCallback(() => {
+    if (!userId || !bannerMessage) return;
+    try {
+      localStorage.setItem(`_bannerDismissed_${userId}`, bannerMessage);
+    } catch {
+      // localStorage unavailable (private mode); just hide in-memory
+    }
+    setBannerMessage(null);
+  }, [userId, bannerMessage]);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => {
-      if (data.user) {
-        setUserId(data.user.id);
-        supabase
-          .from("profiles")
-          .select("banner_message")
-          .eq("id", data.user.id)
-          .single()
-          .then(({ data: profile }: { data: { banner_message: string | null } | null }) => {
-            if (profile?.banner_message) setBannerMessage(profile.banner_message);
-          });
-      }
+      const user = data.user;
+      if (!user) return;
+      setUserId(user.id);
+      supabase
+        .from("profiles")
+        .select("banner_message")
+        .eq("id", user.id)
+        .single()
+        .then(({ data: profile }: { data: { banner_message: string | null } | null }) => {
+          if (!profile?.banner_message) return;
+          // Hide if the user previously dismissed THIS exact message.
+          // If admin updates the message, the new text won't match and it shows again.
+          let dismissed: string | null = null;
+          try { dismissed = localStorage.getItem(`_bannerDismissed_${user.id}`); } catch {}
+          if (dismissed !== profile.banner_message) setBannerMessage(profile.banner_message);
+        });
     });
   }, [supabase]);
 
@@ -111,8 +126,18 @@ function RoutinePageInner() {
       <RoutineTabBar activeTab={activeTab} onTabChange={setActiveTab} completedTabs={completedTabs} />
 
       {bannerMessage && (
-        <div className="shrink-0 mx-3.5 mt-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 border border-pink-200 px-4 py-3 text-center shadow-sm">
-          <p className="text-sm font-semibold text-rose-600 tracking-wide">{bannerMessage}</p>
+        <div className="shrink-0 mx-3.5 mt-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 border border-pink-200 px-4 py-3 shadow-sm flex items-center gap-2">
+          <p className="flex-1 text-sm font-semibold text-rose-600 tracking-wide text-center">{bannerMessage}</p>
+          <button
+            onClick={dismissBanner}
+            aria-label="Dismiss banner"
+            className="shrink-0 h-7 w-7 flex items-center justify-center rounded-full text-rose-500 active:bg-rose-200/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
       )}
       <div className="shrink-0 px-3.5 pt-3">
@@ -171,7 +196,7 @@ function RoutinePageInner() {
               </div>
               {tabItems.map((item, idx) => {
                 const isRestDay = item.frequency === "every_other_day" && !eodActive;
-                const replenish = getReplenishInfo(item);
+                const replenish = item.started_at ? getReplenishInfo(item) : undefined;
                 return (
                   <ChecklistItem
                     key={item.id}
@@ -186,10 +211,6 @@ function RoutinePageInner() {
                     onToggle={() => toggle(item.id)}
                     onEdit={() => { setEditingItem(item); setModalOpen(true); }}
                     onDelete={() => removeItem(item.id)}
-                    onMarkStarted={async () => {
-                      await markProductStarted(supabase, item.id);
-                      refetch();
-                    }}
                   />
                 );
               })}
@@ -215,6 +236,11 @@ function RoutinePageInner() {
         onSave={async (input) => {
           if (editingItem) {
             await editItem(editingItem.id, input);
+            await updateReplenishmentDetails(supabase, editingItem.id, {
+              started_at: input.started_at,
+              estimated_days: input.estimated_days,
+            });
+            refetch();
           } else {
             await addItem(input);
           }
