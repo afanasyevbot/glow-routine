@@ -8,14 +8,12 @@ import { FullscreenViewer } from "./FullscreenViewer";
 /** Full-screen day sheet: photo grid + skin journal note */
 export function DayViewer({
   date,
-  headerLabel,
   entries,
   onClose,
   onDelete,
   onUpdateNote,
 }: {
   date: string;
-  headerLabel?: string;
   entries: JournalEntry[];
   onClose: () => void;
   onDelete: (entryId: string, photoPath: string) => void;
@@ -27,7 +25,7 @@ export function DayViewer({
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
 
-  const headerDate = headerLabel ?? formatDateMedium(date);
+  const headerDate = formatDateMedium(date);
 
   function handleDelete(entryId: string, photoPath: string) {
     if (viewingPhotoIndex !== null) {
