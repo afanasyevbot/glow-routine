@@ -57,7 +57,14 @@ export function FacePickingCountdown({ userId }: { userId: string | null }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      setCheckins(stored ? JSON.parse(stored) : []);
+      const raw: string[] = stored ? JSON.parse(stored) : [];
+      // Purge any check-ins that predate the official start date
+      const startStr = dateKey(START);
+      const cleaned = raw.filter((d) => d >= startStr);
+      setCheckins(cleaned);
+      if (cleaned.length !== raw.length) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+      }
     } catch {
       setCheckins([]);
     }
@@ -69,7 +76,7 @@ export function FacePickingCountdown({ userId }: { userId: string | null }) {
   today.setHours(0, 0, 0, 0);
   const todayStr = dateKey(today);
   const isCheckedToday = checkins.includes(todayStr);
-  const notStartedYet = today < START;
+  const notStartedYet = todayStr < dateKey(START);
 
   const totalDays = Math.round((GOAL.getTime() - START.getTime()) / 86_400_000);
   const daysPassed = Math.max(0, Math.round((today.getTime() - START.getTime()) / 86_400_000));
