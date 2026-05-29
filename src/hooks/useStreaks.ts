@@ -83,9 +83,19 @@ export function useStreaks(userId: string | null) {
       const items = (itemsRes.data ?? []) as StreakItem[];
       const checkIns = (checkInsRes.data ?? []) as StreakCheckIn[];
 
+      const computedStreak = calculateStreakFromRaw(items, checkIns, today);
+      console.log("[useStreaks] debug", {
+        today,
+        sinceKey,
+        itemCount: items.length,
+        checkInCount: checkIns.length,
+        completedCheckIns: checkIns.filter(c => c.completed).length,
+        streak: computedStreak,
+      });
+
       const computed = computeSummariesFromRaw(items, checkIns, today, LOOKBACK_DAYS);
       setSummaries(computed);
-      setStreak(calculateStreakFromRaw(items, checkIns, today));
+      setStreak(computedStreak);
     } catch (err) {
       console.error("[useStreaks] fetch error:", err);
     } finally {
