@@ -40,10 +40,11 @@ function buildWeekLabels(entries: JournalEntry[]): Map<string, string> {
 export function PhotoTimeline({ entries, onDelete, onUpdateNote }: PhotoTimelineProps) {
   const [viewingDate, setViewingDate] = useState<string | null>(null);
 
-  if (entries.length === 0) return null;
-
   const groups = useMemo(() => groupByDate(entries), [entries]);
   const weekLabels = useMemo(() => buildWeekLabels(entries), [entries]);
+
+  // Hooks must run unconditionally, so bail out only after they're called.
+  if (entries.length === 0) return null;
 
   const activeGroup = groups.find((g) => g.date === viewingDate);
 
