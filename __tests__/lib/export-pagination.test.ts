@@ -36,6 +36,12 @@ describe("export pagination", () => {
     expect(result).toHaveLength(1500);
   });
 
+  it("fetchAllForUser returns ALL skincare_notes past the 1000-row cap", async () => {
+    const rows = makeRows(1500); // 2 pages: 1000 + 500
+    const result = await fetchAllForUser(mockSupabase(rows), "skincare_notes", "u1");
+    expect(result).toHaveLength(1500);
+  });
+
   it("stops after a single page when under the cap", async () => {
     const rows = makeRows(42);
     const result = await fetchAllForUser(mockSupabase(rows), "daily_summaries", "u1");

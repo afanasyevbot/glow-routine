@@ -28,12 +28,13 @@ export async function GET(request: Request) {
   // fetched with pagination — a plain `.select()` silently caps at 1000 rows,
   // which would truncate an active user's export. routine_items is bounded
   // (a handful of products) so a single select is safe there.
-  const [profile, routines, checkIns, summaries, journal] = await Promise.all([
+  const [profile, routines, checkIns, summaries, journal, notes] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("routine_items").select("*").eq("user_id", user.id),
     getAllCheckIns(supabase, user.id),
     fetchAllForUser(supabase, "daily_summaries", user.id),
     fetchAllForUser(supabase, "journal_entries", user.id),
+    fetchAllForUser(supabase, "skincare_notes", user.id),
   ]);
 
   const exportData = {
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
     check_ins: checkIns,
     daily_summaries: summaries,
     journal_entries: journal,
+    skincare_notes: notes,
   };
 
   return new NextResponse(JSON.stringify(exportData, null, 2), {
