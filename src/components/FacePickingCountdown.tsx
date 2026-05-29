@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/Card";
 
 const LEXI_USER_ID = "76bc4634-a8b5-4db5-a9ad-79f817de98de";
-const START = new Date("2026-05-28T00:00:00");
+const START = new Date("2026-05-29T00:00:00");
 const GOAL = new Date("2026-08-29T00:00:00");
 const STORAGE_KEY = "nopick_checkins";
 
@@ -72,11 +72,13 @@ export function FacePickingCountdown({ userId }: { userId: string | null }) {
 
   const isCheckedToday = checkins.includes(todayStr);
 
+  const notStartedYet = today < START;
   const totalDays = Math.round((GOAL.getTime() - START.getTime()) / 86_400_000);
   const daysPassed = Math.max(0, Math.round((today.getTime() - START.getTime()) / 86_400_000));
-  const daysLeft = Math.max(0, Math.round((GOAL.getTime() - today.getTime()) / 86_400_000));
+  const daysLeft = Math.max(0, Math.round((GOAL.getTime() - (notStartedYet ? START : today).getTime()) / 86_400_000));
   const dayNumber = daysPassed + 1;
   const goalLabel = GOAL.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const startLabel = START.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
   // Progress based on confirmed check-ins, not just elapsed time
   const confirmedDays = checkins.filter((d) => d >= dateKey(START) && d <= todayStr).length;
@@ -113,9 +115,9 @@ export function FacePickingCountdown({ userId }: { userId: string | null }) {
         {/* Tappable ring */}
         <button
           onClick={handleTap}
-          disabled={isCheckedToday}
+          disabled={isCheckedToday || notStartedYet}
           className="relative shrink-0 touch-manipulation select-none"
-          aria-label={isCheckedToday ? "Already checked in today" : "Tap to confirm no picking today"}
+          aria-label={isCheckedToday ? "Already checked in today" : notStartedYet ? `Starts ${startLabel}` : "Tap to confirm no picking today"}
           style={{ WebkitTapHighlightColor: "transparent" }}
         >
           <svg
@@ -159,6 +161,16 @@ export function FacePickingCountdown({ userId }: { userId: string | null }) {
                 <span className="text-[9px] font-medium tracking-[0.12em] text-glow-primary uppercase mt-0.5">
                   done today
                 </span>
+              </>
+            ) : notStartedYet ? (
+              <>
+                <span className="text-[28px] font-bold text-glow-primary leading-none tabular-nums">
+                  {daysLeft}
+                </span>
+                <span className="text-[9px] font-medium tracking-[0.15em] text-glow-muted uppercase mt-0.5">
+                  days left
+                </span>
+                <span className="text-[8px] text-glow-muted opacity-60 mt-1">starts tmrw</span>
               </>
             ) : (
               <>
