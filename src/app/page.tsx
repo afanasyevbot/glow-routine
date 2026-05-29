@@ -11,6 +11,7 @@ import { AffirmationCard } from "@/components/AffirmationCard";
 import { WeekDots } from "@/components/WeekDots";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { FacePickingCountdown } from "@/components/FacePickingCountdown";
 import { TAB_KEYS, type Tab } from "@/lib/constants";
 import { todayKey } from "@/lib/date";
 
@@ -142,6 +143,8 @@ export default function HomePage() {
               </div>
               <WeekDots days={weekData} />
             </Card>
+
+            <FacePickingCountdown userId={userId} />
 
             {/* Summary grid */}
             <div className="grid grid-cols-2 gap-2 mb-3">

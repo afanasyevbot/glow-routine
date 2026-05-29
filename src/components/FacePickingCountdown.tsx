@@ -1,0 +1,206 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Card } from "@/components/ui/Card";
+
+const LEXI_USER_ID = "76bc4634-a8b5-4db5-a9ad-79f817de98de";
+const START = new Date("2026-05-28T00:00:00");
+const GOAL = new Date("2026-08-29T00:00:00");
+const STORAGE_KEY = "nopick_checkins";
+
+const R = 48;
+const SW = 7;
+const SZ = 120;
+const CX = SZ / 2;
+const CIRC = 2 * Math.PI * R;
+
+function dateKey(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
+
+function SparkleIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+      <path d="M6 0.5L7.06 4.44L11 6L7.06 7.56L6 11.5L4.94 7.56L1 6L4.94 4.44L6 0.5Z" fill="#a066a0" />
+    </svg>
+  );
+}
+
+function NoTouchIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      <rect x="7.5" y="3" width="3" height="8" rx="1.5" fill="#c084a8" />
+      <rect x="4.5" y="9" width="9" height="6" rx="2" fill="#c084a8" />
+      <circle cx="13.5" cy="4.5" r="3.75" stroke="#a066a0" strokeWidth="1.25" fill="none" />
+      <line x1="11.15" y1="2.15" x2="15.85" y2="6.85" stroke="#a066a0" strokeWidth="1.25" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden>
+      <path
+        d="M6 14.5L11.5 20L22 9"
+        stroke="#a066a0"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function FacePickingCountdown({ userId }: { userId: string | null }) {
+  const [checkins, setCheckins] = useState<string[]>([]);
+  const [popped, setPopped] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      setCheckins(stored ? JSON.parse(stored) : []);
+    } catch {
+      setCheckins([]);
+    }
+  }, []);
+
+  if (userId !== LEXI_USER_ID) return null;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayStr = dateKey(today);
+
+  const isCheckedToday = checkins.includes(todayStr);
+
+  const totalDays = Math.round((GOAL.getTime() - START.getTime()) / 86_400_000);
+  const daysPassed = Math.max(0, Math.round((today.getTime() - START.getTime()) / 86_400_000));
+  const daysLeft = Math.max(0, Math.round((GOAL.getTime() - today.getTime()) / 86_400_000));
+  const dayNumber = daysPassed + 1;
+  const goalLabel = GOAL.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+
+  // Progress based on confirmed check-ins, not just elapsed time
+  const confirmedDays = checkins.filter((d) => d >= dateKey(START) && d <= todayStr).length;
+  const progress = Math.min(1, confirmedDays / totalDays);
+  const dashOffset = CIRC * (1 - progress);
+
+  function handleTap() {
+    if (isCheckedToday) return;
+    const next = [...checkins, todayStr];
+    setCheckins(next);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    setPopped(true);
+    setTimeout(() => setPopped(false), 600);
+  }
+
+  return (
+    <Card className="mb-3">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-1.5">
+          <NoTouchIcon />
+          <span className="text-[11px] font-semibold tracking-[0.12em] text-glow-primary uppercase">
+            No-pick goal
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <SparkleIcon />
+          <span className="text-[11px] text-glow-muted">Day {dayNumber}</span>
+        </div>
+      </div>
+
+      {/* Ring + stats */}
+      <div className="flex items-center gap-4">
+        {/* Tappable ring */}
+        <button
+          onClick={handleTap}
+          disabled={isCheckedToday}
+          className="relative shrink-0 touch-manipulation select-none"
+          aria-label={isCheckedToday ? "Already checked in today" : "Tap to confirm no picking today"}
+          style={{ WebkitTapHighlightColor: "transparent" }}
+        >
+          <svg
+            width={SZ}
+            height={SZ}
+            viewBox={`0 0 ${SZ} ${SZ}`}
+            style={{
+              transform: popped ? "scale(1.06)" : "scale(1)",
+              transition: "transform 0.25s cubic-bezier(0.34,1.56,0.64,1)",
+            }}
+          >
+            {/* shadow ring */}
+            <circle cx={CX} cy={CX} r={R} fill="none" stroke="#f0e8f5" strokeWidth={SW + 2} />
+            {/* track */}
+            <circle cx={CX} cy={CX} r={R} fill="none" stroke="#ede0f2" strokeWidth={SW} />
+            {/* progress arc */}
+            {progress > 0 && (
+              <circle
+                cx={CX} cy={CX} r={R}
+                fill="none"
+                stroke="#a066a0"
+                strokeWidth={SW}
+                strokeLinecap="round"
+                strokeDasharray={CIRC}
+                strokeDashoffset={dashOffset}
+                transform={`rotate(-90 ${CX} ${CX})`}
+                style={{ transition: "stroke-dashoffset 0.8s ease" }}
+              />
+            )}
+            {/* start dot */}
+            <circle cx={CX} cy={CX - R} r={SW / 2 - 0.5} fill="#a066a0" opacity="0.35" />
+            {/* inner tap target fill — invisible but hittable */}
+            <circle cx={CX} cy={CX} r={R - SW / 2 - 2} fill="transparent" />
+          </svg>
+
+          {/* center content */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            {isCheckedToday ? (
+              <>
+                <CheckIcon />
+                <span className="text-[9px] font-medium tracking-[0.12em] text-glow-primary uppercase mt-0.5">
+                  done today
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-[28px] font-bold text-glow-primary leading-none tabular-nums">
+                  {daysLeft}
+                </span>
+                <span className="text-[9px] font-medium tracking-[0.15em] text-glow-muted uppercase mt-0.5">
+                  days left
+                </span>
+                <span className="text-[8px] text-glow-primary opacity-60 mt-1">tap</span>
+              </>
+            )}
+          </div>
+        </button>
+
+        {/* Stats */}
+        <div className="flex-1 flex flex-col gap-2.5">
+          <div>
+            <div className="text-[10px] tracking-wide text-glow-muted uppercase mb-0.5">Commitment</div>
+            <div className="text-[12px] text-glow-text leading-snug font-medium">
+              No picking until<br />{goalLabel}.
+            </div>
+          </div>
+          <div className="h-px bg-glow-border w-full" />
+          <div className="flex gap-4">
+            <div>
+              <div className="text-[10px] text-glow-muted uppercase tracking-wide mb-0.5">Confirmed</div>
+              <div className="text-[16px] font-bold text-glow-text leading-none">
+                {confirmedDays}
+                <span className="text-[10px] font-normal text-glow-muted ml-0.5">days</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] text-glow-muted uppercase tracking-wide mb-0.5">Progress</div>
+              <div className="text-[16px] font-bold text-glow-primary leading-none">
+                {Math.round(progress * 100)}
+                <span className="text-[10px] font-normal text-glow-muted ml-0.5">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
