@@ -1,6 +1,8 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getAllCheckIns } from "@/lib/db/checkins";
+import { fetchAllForUser } from "@/lib/db/paginate";
 
 /**
  * GET /api/account/export
@@ -22,21 +24,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
+  // High-volume tables (check_ins, daily_summaries, journal_entries) are
+  // fetched with pagination — a plain `.select()` silently caps at 1000 rows,
+  // which would truncate an active user's export. routine_items is bounded
+  // (a handful of products) so a single select is safe there.
   const [profile, routines, checkIns, summaries, journal] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("routine_items").select("*").eq("user_id", user.id),
-    supabase.from("check_ins").select("*").eq("user_id", user.id),
-    supabase.from("daily_summaries").select("*").eq("user_id", user.id),
-    supabase.from("journal_entries").select("*").eq("user_id", user.id),
+    getAllCheckIns(supabase, user.id),
+    fetchAllForUser(supabase, "daily_summaries", user.id),
+    fetchAllForUser(supabase, "journal_entries", user.id),
   ]);
 
   const exportData = {
     exported_at: new Date().toISOString(),
     profile: profile.data,
     routine_items: routines.data,
-    check_ins: checkIns.data,
-    daily_summaries: summaries.data,
-    journal_entries: journal.data,
+    check_ins: checkIns,
+    daily_summaries: summaries,
+    journal_entries: journal,
   };
 
   return new NextResponse(JSON.stringify(exportData, null, 2), {

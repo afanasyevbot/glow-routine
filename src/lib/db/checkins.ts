@@ -53,6 +53,20 @@ export async function getCheckInsSince(
   return all;
 }
 
+/**
+ * Fetch EVERY check-in for a user, regardless of date. Used by the data
+ * export (GDPR portability) where truncating to 1000 rows would silently drop
+ * a user's recent history. Delegates to the paginated `getCheckInsSince` with
+ * an early sentinel date so all rows are returned.
+ */
+export function getAllCheckIns(
+  supabase: SupabaseClient,
+  userId: string,
+  columns = "*"
+): Promise<CheckIn[]> {
+  return getCheckInsSince(supabase, userId, "1970-01-01", columns);
+}
+
 export async function getCheckInsForDate(
   supabase: SupabaseClient,
   userId: string,
