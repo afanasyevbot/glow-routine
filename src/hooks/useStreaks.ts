@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { DailySummary } from "@/lib/db/summaries";
+import { getCheckInsSince } from "@/lib/db/checkins";
 import { calculateStreakFromRaw, isExpectedOn, type StreakItem, type StreakCheckIn } from "@/lib/streak";
 import { dateKey, todayKey } from "@/lib/date";
 
@@ -65,37 +66,25 @@ export function useStreaks(userId: string | null) {
       since.setDate(since.getDate() - LOOKBACK_DAYS);
       const sinceKey = dateKey(since);
 
-      const [itemsRes, checkInsRes] = await Promise.all([
+      const [itemsRes, checkIns] = await Promise.all([
         supabase
           .from("routine_items")
           .select("id, frequency, created_at, deleted_at")
           .eq("user_id", userId),
-        supabase
-          .from("check_ins")
-          .select("routine_item_id, date, completed")
-          .eq("user_id", userId)
-          .gte("date", sinceKey),
+        // Paginated: an active user exceeds PostgREST's 1000-row cap within a
+        // 90-day window. An unpaginated fetch dropped recent days and zeroed
+        // out the streak. See getCheckInsSince.
+        getCheckInsSince(supabase, userId, sinceKey, "routine_item_id, date, completed"),
       ]);
 
       if (itemsRes.error) throw itemsRes.error;
-      if (checkInsRes.error) throw checkInsRes.error;
 
       const items = (itemsRes.data ?? []) as StreakItem[];
-      const checkIns = (checkInsRes.data ?? []) as StreakCheckIn[];
+      const checkInList = checkIns as unknown as StreakCheckIn[];
 
-      const computedStreak = calculateStreakFromRaw(items, checkIns, today);
-      console.log("[useStreaks] debug", {
-        today,
-        sinceKey,
-        itemCount: items.length,
-        checkInCount: checkIns.length,
-        completedCheckIns: checkIns.filter(c => c.completed).length,
-        streak: computedStreak,
-      });
-
-      const computed = computeSummariesFromRaw(items, checkIns, today, LOOKBACK_DAYS);
+      const computed = computeSummariesFromRaw(items, checkInList, today, LOOKBACK_DAYS);
       setSummaries(computed);
-      setStreak(computedStreak);
+      setStreak(calculateStreakFromRaw(items, checkInList, today));
     } catch (err) {
       console.error("[useStreaks] fetch error:", err);
     } finally {

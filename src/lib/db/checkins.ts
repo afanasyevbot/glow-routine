@@ -9,6 +9,50 @@ export interface CheckIn {
   completed_at: string | null;
 }
 
+/**
+ * Fetch ALL check-ins for a user on/after `sinceKey`, paginating past
+ * PostgREST's per-request row cap (1000 by default).
+ *
+ * Why this exists: a single `.select()` silently returns at most 1000 rows.
+ * An active user accumulates ~25 check-ins/day, so a 90-day window exceeds
+ * 1000 rows in ~6 weeks — after which the unpaginated query dropped the most
+ * recent days and the streak collapsed to 0. Range pagination always works
+ * because each page stays within the server cap.
+ *
+ * `columns` is narrowed by callers (streak calc only needs 3 fields).
+ */
+export async function getCheckInsSince(
+  supabase: SupabaseClient,
+  userId: string,
+  sinceKey: string,
+  columns = "*"
+): Promise<CheckIn[]> {
+  const PAGE = 1000;
+  const all: CheckIn[] = [];
+  let from = 0;
+
+  // Stable ordering (date, then id) is required for correct range pagination —
+  // without it, rows can shift between pages and get skipped or duplicated.
+  for (;;) {
+    const { data, error } = await supabase
+      .from("check_ins")
+      .select(columns)
+      .eq("user_id", userId)
+      .gte("date", sinceKey)
+      .order("date", { ascending: false })
+      .order("routine_item_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as CheckIn[];
+    all.push(...rows);
+    if (rows.length < PAGE) break;
+    from += PAGE;
+  }
+
+  return all;
+}
+
 export async function getCheckInsForDate(
   supabase: SupabaseClient,
   userId: string,

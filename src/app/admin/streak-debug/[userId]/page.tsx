@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/lib/admin/is-admin";
 import { buildStreakDebugRows } from "@/lib/admin/streak-debug";
+import { getCheckInsSince } from "@/lib/db/checkins";
 import { calculateStreakFromRaw, type StreakItem, type StreakCheckIn } from "@/lib/streak";
 
 export const dynamic = "force-dynamic";
@@ -26,19 +27,16 @@ export default async function StreakDebugPage({
   since.setDate(since.getDate() - 90);
   const sinceKey = since.toISOString().slice(0, 10);
 
-  const [{ data: items }, { data: checkIns }] = await Promise.all([
+  const [{ data: items }, checkIns] = await Promise.all([
     supabase
       .from("routine_items")
       .select("id, name, tab, frequency, created_at, deleted_at")
       .eq("user_id", userId),
-    supabase
-      .from("check_ins")
-      .select("routine_item_id, date, completed")
-      .eq("user_id", userId)
-      .gte("date", sinceKey),
+    // Paginated to avoid PostgREST's 1000-row cap silently dropping recent days.
+    getCheckInsSince(supabase, userId, sinceKey, "routine_item_id, date, completed"),
   ]);
   const itemList = (items ?? []) as RoutineItemWithMeta[];
-  const ciList = (checkIns ?? []) as StreakCheckIn[];
+  const ciList = checkIns as unknown as StreakCheckIn[];
   const streak = calculateStreakFromRaw(itemList, ciList, today);
   const rows = buildStreakDebugRows(itemList, ciList, today, 30);
   const itemsById = new Map(itemList.map((it) => [it.id, it]));
