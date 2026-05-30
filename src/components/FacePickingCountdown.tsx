@@ -85,7 +85,9 @@ export function FacePickingCountdown({ userId }: { userId: string | null }) {
   const goalLabel = GOAL.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const startLabel = START.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
-  const confirmedDays = checkins.filter((d) => d >= dateKey(START) && d <= todayStr).length;
+  // Count accrues automatically each day — trust-based, not gated on a tap.
+  // The daily tap stays as an optional affirmation (sparkles + "done today").
+  const confirmedDays = notStartedYet ? 0 : Math.min(totalDays, daysPassed + 1);
   const progress = Math.min(1, confirmedDays / totalDays);
   const dashOffset = CIRC * (1 - progress);
 
