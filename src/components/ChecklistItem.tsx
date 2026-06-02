@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import React, { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import ReplenishBadge from "@/components/ReplenishBadge";
@@ -14,6 +14,7 @@ interface ChecklistItemProps {
   completed: boolean;
   restDay?: boolean;
   replenish?: ReplenishInfo;
+  dragHandle?: React.ReactNode;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -21,7 +22,7 @@ interface ChecklistItemProps {
 
 export function ChecklistItem({
   stepNum, name, category, dose, note, completed, restDay, replenish,
-  onToggle, onEdit, onDelete,
+  dragHandle, onToggle, onEdit, onDelete,
 }: ChecklistItemProps) {
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -31,6 +32,7 @@ export function ChecklistItem({
     <div className={`mb-2 overflow-hidden rounded-card border border-glow-border ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
       {/* Main row */}
       <div className="flex items-center gap-3 p-3">
+        {dragHandle}
         <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary shrink-0">
           {stepNum}
         </div>

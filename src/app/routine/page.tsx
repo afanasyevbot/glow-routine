@@ -14,13 +14,87 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FullScreenSparkle } from "@/components/ui/SparkleEffect";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  useSortable,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import type { RoutineItem } from "@/lib/db/routines";
+import { isEveryOtherDayActive, todayKey } from "@/lib/date";
+import { getReplenishInfo, updateReplenishmentDetails } from "@/lib/db/replenishment";
 
 function isValidTab(value: string | null): value is Tab {
   return value !== null && (TAB_KEYS as readonly string[]).includes(value);
 }
-import { isEveryOtherDayActive, todayKey } from "@/lib/date";
-import type { RoutineItem } from "@/lib/db/routines";
-import { getReplenishInfo, updateReplenishmentDetails } from "@/lib/db/replenishment";
+
+const DragHandle = (props: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    {...props}
+    className="flex h-8 w-6 shrink-0 cursor-grab items-center justify-center text-[#c4b4c4] active:cursor-grabbing touch-none"
+    aria-label="Drag to reorder"
+  >
+    <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor">
+      <circle cx="3" cy="2" r="1.5" />
+      <circle cx="9" cy="2" r="1.5" />
+      <circle cx="3" cy="8" r="1.5" />
+      <circle cx="9" cy="8" r="1.5" />
+      <circle cx="3" cy="14" r="1.5" />
+      <circle cx="9" cy="14" r="1.5" />
+    </svg>
+  </div>
+);
+
+function SortableChecklistItem({
+  item, idx, isCompleted, eodActive, onToggle, onEdit, onDelete,
+}: {
+  item: RoutineItem;
+  idx: number;
+  isCompleted: boolean;
+  eodActive: boolean;
+  onToggle: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+    position: "relative",
+  };
+  const isRestDay = item.frequency === "every_other_day" && !eodActive;
+  const replenish = item.started_at ? getReplenishInfo(item) : undefined;
+
+  return (
+    <div ref={setNodeRef} style={style} className={isDragging ? "opacity-60" : ""}>
+      <ChecklistItem
+        stepNum={idx + 1}
+        name={item.name}
+        category={item.category}
+        dose={item.dose}
+        note={item.note}
+        completed={isCompleted}
+        restDay={isRestDay}
+        replenish={replenish}
+        onToggle={onToggle}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        dragHandle={<DragHandle {...attributes} {...listeners} />}
+      />
+    </div>
+  );
+}
 
 function autoSelectTab(): Tab {
   const h = new Date().getHours();
@@ -73,7 +147,7 @@ function RoutinePageInner() {
     });
   }, [supabase]);
 
-  const { items, itemsByTab, addItem, editItem, removeItem, error, refetch, loading: routineLoading } = useRoutine(userId);
+  const { items, itemsByTab, addItem, editItem, removeItem, reorder, error, refetch, loading: routineLoading } = useRoutine(userId);
   const { isCompleted, toggle, tabProgress } = useCheckIns(userId, items);
 
   const tabItems = itemsByTab(activeTab);
@@ -116,6 +190,19 @@ function RoutinePageInner() {
   }, [activeTab]);
 
   const swipeHandlers = useSwipe(swipeLeft, swipeRight);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+  );
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const ids = tabItems.map((i) => i.id);
+    const newOrder = arrayMove(ids, ids.indexOf(active.id as string), ids.indexOf(over.id as string));
+    reorder(activeTab, newOrder);
+  }, [tabItems, reorder, activeTab]);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -194,26 +281,22 @@ function RoutinePageInner() {
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-glow-muted">Step by step</span>
                 <div className="flex-1 h-px bg-glow-border" />
               </div>
-              {tabItems.map((item, idx) => {
-                const isRestDay = item.frequency === "every_other_day" && !eodActive;
-                const replenish = item.started_at ? getReplenishInfo(item) : undefined;
-                return (
-                  <ChecklistItem
-                    key={item.id}
-                    stepNum={idx + 1}
-                    name={item.name}
-                    category={item.category}
-                    dose={item.dose}
-                    note={item.note}
-                    completed={isCompleted(item.id)}
-                    restDay={isRestDay}
-                    replenish={replenish}
-                    onToggle={() => toggle(item.id)}
-                    onEdit={() => { setEditingItem(item); setModalOpen(true); }}
-                    onDelete={() => removeItem(item.id)}
-                  />
-                );
-              })}
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext items={tabItems.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+                  {tabItems.map((item, idx) => (
+                    <SortableChecklistItem
+                      key={item.id}
+                      item={item}
+                      idx={idx}
+                      isCompleted={isCompleted(item.id)}
+                      eodActive={eodActive}
+                      onToggle={() => toggle(item.id)}
+                      onEdit={() => { setEditingItem(item); setModalOpen(true); }}
+                      onDelete={() => removeItem(item.id)}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
             </>
           )}
         </div>

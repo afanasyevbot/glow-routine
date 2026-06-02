@@ -110,8 +110,6 @@ export function useRoutine(userId: string | null) {
   }
 
   async function reorder(tab: Tab, orderedIds: string[]) {
-    const updates = orderedIds.map((id, idx) => ({ id, step_order: idx + 1 }));
-    await reorderRoutineItems(supabase, updates);
     setItems((prev) => {
       const other = prev.filter((i) => i.tab !== tab);
       const reordered = orderedIds.map((id, idx) => {
@@ -119,6 +117,10 @@ export function useRoutine(userId: string | null) {
         return { ...item, step_order: idx + 1 };
       });
       return [...other, ...reordered];
+    });
+    const updates = orderedIds.map((id, idx) => ({ id, step_order: idx + 1 }));
+    reorderRoutineItems(supabase, updates).catch((err) => {
+      console.error("[useRoutine] reorder error:", err);
     });
   }
 
