@@ -29,7 +29,7 @@ export function ChecklistItem({
   const cat = CATEGORIES[category as keyof typeof CATEGORIES] || CATEGORIES.other;
 
   return (
-    <div className={`mb-2 overflow-hidden rounded-card border border-glow-border ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
+    <div className={`mb-2 overflow-hidden rounded-card border border-glow-border/70 shadow-soft ${restDay ? "opacity-50 bg-[#faf8f6]" : "bg-white"}`}>
       {/* Main row */}
       <div className="flex items-center gap-3 p-3">
         {dragHandle}
@@ -69,7 +69,7 @@ export function ChecklistItem({
         >
           <div className={`flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 transition-all duration-200 ${
             completed
-              ? "scale-110 border-glow-primary bg-glow-primary"
+              ? "scale-110 border-transparent bg-glow-gradient shadow-glow"
               : "border-[#d4c4d4] bg-transparent"
           }`}>
             {completed && (

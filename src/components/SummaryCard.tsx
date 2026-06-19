@@ -67,16 +67,16 @@ export function SummaryCard({ tab, done, total, pct, onClick }: SummaryCardProps
     <button
       onClick={onClick}
       aria-label={`${t.label}: ${pct}% complete, ${done} of ${total} done. Tap to open.`}
-      className="rounded-xl border border-glow-border bg-white p-3 text-left active:opacity-75"
+      className="rounded-card border border-glow-border/70 bg-white shadow-soft p-3.5 text-left transition-transform duration-150 active:scale-[0.97]"
     >
       <div className="flex items-center gap-1.5 text-[11px] text-glow-muted mb-0.5">
         <TabIcon tab={tab} />
         {t.label}
       </div>
-      <div className="text-lg font-semibold text-glow-primary">{pct}%</div>
+      <div className="text-xl font-bold text-gradient">{pct}%</div>
       <div className="text-[11px] text-glow-muted">{done} of {total} done</div>
-      <div className="mt-2 h-[7px] overflow-hidden rounded bg-[#f0e6f5]">
-        <div className="h-full rounded bg-glow-primary transition-[width] duration-400" style={{ width: `${pct}%` }} />
+      <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-glow-primary-bg">
+        <div className="h-full rounded-full bg-glow-gradient transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
     </button>
   );

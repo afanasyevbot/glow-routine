@@ -8,6 +8,28 @@
   }
   body {
     overflow: hidden;
+    /* Soft, warm ambient wash behind the app shell — replaces the flat fill
+       with a barely-there gradient so cards read as floating surfaces. */
+    background-color: #faf8f6;
+    background-image:
+      radial-gradient(120% 80% at 100% 0%, rgba(200, 132, 168, 0.10) 0%, rgba(200, 132, 168, 0) 55%),
+      radial-gradient(120% 80% at 0% 0%, rgba(160, 102, 160, 0.08) 0%, rgba(160, 102, 160, 0) 50%);
+  }
+}
+
+@layer utilities {
+  /* Brand gradient applied to text (e.g. the streak number, wordmark). */
+  .text-gradient {
+    background-image: linear-gradient(135deg, #a066a0 0%, #d07ab0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Frosted surface for the bottom nav. */
+  .glass {
+    background-color: rgba(255, 255, 255, 0.82);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
   }
 }
 
@@ -22,6 +44,24 @@
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* Shimmer sweep for skeleton loading states. */
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.05) 0%,
+    rgba(0, 0, 0, 0.05) 35%,
+    rgba(160, 102, 160, 0.10) 50%,
+    rgba(0, 0, 0, 0.05) 65%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
 }
 
 @keyframes sparkle-pop {
