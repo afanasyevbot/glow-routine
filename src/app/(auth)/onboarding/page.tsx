@@ -43,7 +43,7 @@ export default function OnboardingPage() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <div className="text-[64px] mb-5">{SLIDES[slideIdx].icon}</div>
-        <h1 className="text-[26px] font-bold text-glow-text mb-2.5">{SLIDES[slideIdx].title}</h1>
+        <h1 className="font-display text-[28px] font-semibold tracking-[-0.01em] text-glow-text mb-2.5">{SLIDES[slideIdx].title}</h1>
         <p className="text-[15px] text-gray-500 leading-relaxed mb-8 max-w-xs">{SLIDES[slideIdx].body}</p>
 
         <div className="flex gap-2 mb-8">
@@ -64,7 +64,7 @@ export default function OnboardingPage() {
   return (
     <div className="flex flex-1 flex-col">
       <div className="px-5 pt-4 pb-3">
-        <h1 className="text-xl font-bold text-glow-text">Build your routine</h1>
+        <h1 className="font-display text-[22px] font-semibold tracking-[-0.01em] text-glow-text">Build your routine</h1>
         <p className="text-sm text-glow-muted mt-1">Add your skincare products and supplements</p>
       </div>
 

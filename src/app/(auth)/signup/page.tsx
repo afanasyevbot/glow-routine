@@ -21,7 +21,7 @@ export default function SignupPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <div className="text-5xl mb-3">✨</div>
-          <h1 className="text-2xl font-bold text-glow-text">Join Glow Routine</h1>
+          <h1 className="font-display text-[28px] font-semibold tracking-[-0.01em] text-glow-text">Join Glow Routine</h1>
           <p className="mt-1 text-sm text-glow-muted">Start tracking your skincare journey</p>
         </div>
 

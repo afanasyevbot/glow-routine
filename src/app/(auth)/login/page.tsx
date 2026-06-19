@@ -30,8 +30,8 @@ export default function LoginPage() {
           <div className="text-6xl mb-4 animate-bounce" style={{ animationDuration: "2s" }}>
             ✨
           </div>
-          <h1 className="text-[32px] font-bold tracking-[0.2em] text-glow-text mb-2">
-            GLOW ROUTINE
+          <h1 className="font-display italic text-[34px] font-semibold tracking-[-0.01em] text-gradient mb-2">
+            Glow Routine
           </h1>
           <p className="text-sm text-glow-muted">
             your daily skincare + vitamin tracker

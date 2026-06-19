@@ -97,7 +97,7 @@ export default function HomePage() {
       {/* Nav */}
       <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-4 pt-[env(safe-area-inset-top,14px)] text-center backdrop-blur">
         <div className="text-[11px] font-medium text-glow-muted tracking-wide">{getGreeting()}</div>
-        <div className="text-gradient text-[22px] font-bold tracking-[0.18em] mt-0.5">GLOW ROUTINE</div>
+        <div className="text-gradient font-display italic text-[27px] font-semibold tracking-[-0.01em] leading-none mt-1">Glow Routine</div>
         <div className="text-[11px] text-glow-muted mt-1">{formatDate()}</div>
       </div>
 
@@ -137,7 +137,7 @@ export default function HomePage() {
                   </button>
                 </div>
                 <div className="text-right">
-                  <div className="text-[26px] font-bold leading-none"><span className="text-gradient">{streak}</span><span className="ml-0.5">🔥</span></div>
+                  <div className="font-display text-[28px] font-semibold leading-none tabular-nums"><span className="text-gradient">{streak}</span><span className="ml-0.5">🔥</span></div>
                   <div className="text-[11px] text-glow-muted mt-0.5">day streak</div>
                 </div>
               </div>

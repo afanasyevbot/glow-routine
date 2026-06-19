@@ -28,7 +28,7 @@ export default function HistoryPage() {
           ‹
         </button>
         <div>
-          <div className="text-[20px] font-bold text-glow-text">History</div>
+          <div className="font-display text-[22px] font-semibold tracking-[-0.01em] text-glow-text">History</div>
           <div className="text-xs text-glow-muted">Past routine check-ins</div>
         </div>
       </div>

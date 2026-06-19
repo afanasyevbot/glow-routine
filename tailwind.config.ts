@@ -36,7 +36,8 @@ const config: Config = {
         "glow-sheen": "linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 100%)",
       },
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
+        sans: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "'Times New Roman'", "serif"],
       },
       maxWidth: {
         app: "430px",

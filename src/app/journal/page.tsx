@@ -24,7 +24,7 @@ export default function JournalPage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
-        <div className="text-[25px] font-bold text-glow-text">Selfie Journal</div>
+        <div className="font-display text-[26px] font-semibold tracking-[-0.01em] text-glow-text">Selfie Journal</div>
         <div className="text-xs text-glow-muted mt-0.5">Track your skin progress over time</div>
       </div>
 
