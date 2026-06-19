@@ -72,7 +72,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="flex shrink-0 justify-around border-t border-glow-border-strong bg-white pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-4"
+      className="glass flex shrink-0 justify-around border-t border-glow-border shadow-nav pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-3"
       aria-label="Main navigation"
     >
       {NAV_ITEMS.map((item) => {
@@ -84,14 +84,24 @@ export function BottomNav() {
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className="flex flex-col items-center justify-center border-none bg-none px-3 py-2 min-w-[52px] active:opacity-60 relative"
+            className="group relative flex min-w-[52px] flex-col items-center justify-center gap-1 border-none bg-none px-3 py-1.5 active:opacity-60"
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
-            <NavIcon id={item.id} active={isActive} />
-            {isActive && (
-              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-glow-primary" />
-            )}
+            <span
+              className={`flex h-9 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
+                isActive ? "bg-glow-primary-bg" : "bg-transparent"
+              }`}
+            >
+              <NavIcon id={item.id} active={isActive} />
+            </span>
+            <span
+              className={`text-[10px] font-medium transition-colors duration-200 ${
+                isActive ? "text-glow-primary" : "text-glow-muted"
+              }`}
+            >
+              {item.label}
+            </span>
           </button>
         );
       })}
