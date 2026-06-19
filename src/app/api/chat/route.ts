@@ -152,10 +152,35 @@ You know their routine, so be specific. Don't give generic advice when you can r
     // ── Stream response ────────────────────────────────────────────────────────
     const encoder = new TextEncoder();
 
+    let claudeStream: ReturnType<ReturnType<typeof anthropic>["messages"]["stream"]> | null = null;
+
     const stream = new ReadableStream({
       async start(controller) {
+        // The browser closing the tab mid-stream errors the controller. Once
+        // that happens every further enqueue/close throws, and an unguarded
+        // throw here becomes an uncaught rejection that floods Sentry. Track
+        // closed state and make enqueue/close no-ops after the first failure.
+        let closed = false;
+        const safeEnqueue = (text: string) => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(text));
+          } catch {
+            closed = true;
+          }
+        };
+        const safeClose = () => {
+          if (closed) return;
+          closed = true;
+          try {
+            controller.close();
+          } catch {
+            /* already closed by client disconnect */
+          }
+        };
+
         try {
-          const claudeStream = anthropic().messages.stream({
+          claudeStream = anthropic().messages.stream({
             model: MODEL,
             max_tokens: MAX_OUTPUT_TOKENS,
             system: systemPrompt,
@@ -163,21 +188,27 @@ You know their routine, so be specific. Don't give generic advice when you can r
           });
 
           for await (const chunk of claudeStream) {
+            if (closed) break; // client gone — stop pulling from Claude
             if (
               chunk.type === "content_block_delta" &&
               chunk.delta.type === "text_delta"
             ) {
-              controller.enqueue(encoder.encode(chunk.delta.text));
+              safeEnqueue(chunk.delta.text);
             }
           }
 
-          controller.enqueue(encoder.encode(`\n\n<!--remaining:${remaining}-->`));
+          safeEnqueue(`\n\n<!--remaining:${remaining}-->`);
         } catch (streamErr) {
           console.error("Chat stream error:", streamErr);
-          controller.enqueue(encoder.encode("\n\nSorry, something went wrong. Please try again."));
+          safeEnqueue("\n\nSorry, something went wrong. Please try again.");
         } finally {
-          controller.close();
+          safeClose();
         }
+      },
+      cancel() {
+        // Client disconnected — stop the upstream Anthropic request so we
+        // don't keep paying for tokens nobody will read.
+        claudeStream?.abort();
       },
     });
 

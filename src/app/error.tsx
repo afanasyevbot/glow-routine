@@ -1,12 +1,21 @@
 "use client";
 
-export default function GlobalError({
+import * as Sentry from "@sentry/nextjs";
+import { useEffect } from "react";
+
+export default function RouteError({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    // Route-segment errors are handled here and never reach global-error,
+    // so report them explicitly or they go unseen in Sentry.
+    Sentry.captureException(error);
+  }, [error]);
+
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
       <div className="text-4xl mb-3">😟</div>
