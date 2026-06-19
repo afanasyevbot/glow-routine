@@ -5,6 +5,8 @@ import { formatDateFull } from "@/lib/date";
 import { useHistoryDay } from "./_lib/use-history-day";
 import { DateStrip, buildDateRange } from "./_components/DateStrip";
 import { DayBreakdown } from "./_components/DayBreakdown";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ClipboardList } from "lucide-react";
 
 export default function HistoryPage() {
   const router = useRouter();
@@ -28,7 +30,7 @@ export default function HistoryPage() {
           ‹
         </button>
         <div>
-          <div className="text-[20px] font-bold text-glow-text">History</div>
+          <div className="font-display text-[22px] font-semibold tracking-[-0.01em] text-glow-text">History</div>
           <div className="text-xs text-glow-muted">Past routine check-ins</div>
         </div>
       </div>
@@ -60,10 +62,7 @@ export default function HistoryPage() {
             ))}
           </div>
         ) : total === 0 ? (
-          <div className="text-center text-glow-muted text-sm py-12">
-            <div className="text-4xl mb-3">📋</div>
-            No routine items found.
-          </div>
+          <EmptyState icon={ClipboardList} message="No routine items found for this day." />
         ) : (
           <DayBreakdown items={items} completionMap={completionMap} />
         )}

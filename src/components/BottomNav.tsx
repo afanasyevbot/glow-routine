@@ -84,13 +84,13 @@ export function BottomNav() {
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className="group relative flex min-w-[52px] flex-col items-center justify-center gap-1 border-none bg-none px-3 py-1.5 active:opacity-60"
+            className="group relative flex min-w-[52px] flex-col items-center justify-center gap-1 border-none bg-none px-3 py-1.5 transition-transform duration-150 active:scale-90"
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
           >
             <span
-              className={`flex h-9 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
-                isActive ? "bg-glow-primary-bg" : "bg-transparent"
+              className={`flex h-9 w-12 items-center justify-center rounded-full transition-all duration-300 ease-out ${
+                isActive ? "scale-100 bg-glow-primary-bg" : "scale-95 bg-transparent"
               }`}
             >
               <NavIcon id={item.id} active={isActive} />

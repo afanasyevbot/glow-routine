@@ -11,6 +11,7 @@ import { AffirmationCard } from "@/components/AffirmationCard";
 import { BadgeGrid } from "@/components/BadgeGrid";
 import { WeeklyReport } from "@/components/WeeklyReport";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { Flame } from "lucide-react";
 import { SkincareNotes } from "@/components/SkincareNotes";
 import { computeBadges } from "@/lib/badges";
 import { computeWeeklyReport } from "@/lib/weekly-report";
@@ -34,7 +35,7 @@ export default function StreaksPage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
-        <div className="text-[25px] font-bold text-glow-text">Streaks</div>
+        <div className="font-display text-[26px] font-semibold tracking-[-0.01em] text-glow-text">Streaks</div>
         <div className="text-xs text-glow-muted mt-0.5">Your consistency journey</div>
       </div>
 
@@ -55,11 +56,11 @@ export default function StreaksPage() {
             {weeklyReport && <WeeklyReport report={weeklyReport} />}
 
             {/* Streak card */}
-            <Card className="mb-3">
+            <Card className="mb-3 animate-float-in">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-[13px] font-medium text-glow-text">🔥 Current streak</div>
+                <div className="flex items-center gap-1.5 text-[13px] font-medium text-glow-text"><Flame size={15} className="fill-glow-accent/30 text-glow-primary" /> Current streak</div>
                 <div className="text-right">
-                  <div className="text-[22px] font-bold text-gradient">{streak} day{streak !== 1 ? "s" : ""}</div>
+                  <div className="font-display text-[24px] font-semibold text-gradient tabular-nums">{streak} day{streak !== 1 ? "s" : ""}</div>
                   <div className="text-[11px] text-glow-muted">Active days</div>
                 </div>
               </div>

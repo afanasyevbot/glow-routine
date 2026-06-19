@@ -36,7 +36,7 @@ export function ChecklistItem({
         <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary shrink-0">
           {stepNum}
         </div>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl shrink-0 ${cat.bg}`}>
+        <div className={`flex h-10 w-10 items-center justify-center rounded-xl shrink-0 bg-gradient-to-br from-white/50 to-transparent ring-1 ring-black/[0.03] ${cat.bg}`}>
           <CategoryIcon category={category} size={20} />
         </div>
         <div

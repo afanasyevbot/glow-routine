@@ -40,7 +40,7 @@ export default function ProfilePage() {
     return (
       <div className="flex flex-1 flex-col overflow-hidden">
         <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
-          <div className="text-[25px] font-bold text-glow-text">Profile</div>
+          <div className="font-display text-[26px] font-semibold tracking-[-0.01em] text-glow-text">Profile</div>
         </div>
         <div className="shrink-0 px-3.5 pt-3"><AffirmationCard /></div>
         <div className="p-3.5"><SkeletonCard /><div className="h-3" /><SkeletonCard /></div>
@@ -51,7 +51,7 @@ export default function ProfilePage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
-        <div className="text-[25px] font-bold text-glow-text">Profile</div>
+        <div className="font-display text-[26px] font-semibold tracking-[-0.01em] text-glow-text">Profile</div>
       </div>
 
       <div className="shrink-0 px-3.5 pt-3">

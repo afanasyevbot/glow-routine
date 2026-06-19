@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 
 export default function SignupPage() {
@@ -20,8 +21,10 @@ export default function SignupPage() {
     <div className="flex flex-1 flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="text-5xl mb-3">✨</div>
-          <h1 className="text-2xl font-bold text-glow-text">Join Glow Routine</h1>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-glow-gradient shadow-glow animate-float-in">
+            <Sparkles size={30} strokeWidth={1.75} className="text-white" aria-hidden />
+          </div>
+          <h1 className="font-display text-[28px] font-semibold tracking-[-0.01em] text-glow-text">Join Glow Routine</h1>
           <p className="mt-1 text-sm text-glow-muted">Start tracking your skincare journey</p>
         </div>
 

@@ -11,6 +11,7 @@ import { AffirmationCard } from "@/components/AffirmationCard";
 import { WeekDots } from "@/components/WeekDots";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { Flame } from "lucide-react";
 import { FacePickingCountdown } from "@/components/FacePickingCountdown";
 import { TAB_KEYS, type Tab } from "@/lib/constants";
 import { todayKey } from "@/lib/date";
@@ -97,7 +98,7 @@ export default function HomePage() {
       {/* Nav */}
       <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-4 pt-[env(safe-area-inset-top,14px)] text-center backdrop-blur">
         <div className="text-[11px] font-medium text-glow-muted tracking-wide">{getGreeting()}</div>
-        <div className="text-gradient text-[22px] font-bold tracking-[0.18em] mt-0.5">GLOW ROUTINE</div>
+        <div className="text-gradient font-display italic text-[27px] font-semibold tracking-[-0.01em] leading-none mt-1">Glow Routine</div>
         <div className="text-[11px] text-glow-muted mt-1">{formatDate()}</div>
       </div>
 
@@ -125,7 +126,7 @@ export default function HomePage() {
         ) : (
           <>
             {/* Streak card */}
-            <Card className="mb-3">
+            <Card className="mb-3 animate-float-in">
               <div className="flex items-center justify-between mb-2.5">
                 <div>
                   <div className="text-[13px] font-medium text-glow-text">Today&apos;s overview</div>
@@ -137,7 +138,7 @@ export default function HomePage() {
                   </button>
                 </div>
                 <div className="text-right">
-                  <div className="text-[26px] font-bold leading-none"><span className="text-gradient">{streak}</span><span className="ml-0.5">🔥</span></div>
+                  <div className="flex items-center justify-end gap-1 font-display text-[28px] font-semibold leading-none tabular-nums"><span className="text-gradient">{streak}</span><Flame size={22} className="fill-glow-accent/30 text-glow-primary" /></div>
                   <div className="text-[11px] text-glow-muted mt-0.5">day streak</div>
                 </div>
               </div>
@@ -147,7 +148,7 @@ export default function HomePage() {
             <FacePickingCountdown userId={userId} />
 
             {/* Summary grid */}
-            <div className="grid grid-cols-2 gap-2 mb-3">
+            <div className="grid grid-cols-2 gap-2 mb-3 animate-float-in [animation-delay:80ms]">
               {TAB_KEYS.map((tab) => {
                 const tabItems = itemsByTab(tab);
                 const prog = tabProgress(tabItems);

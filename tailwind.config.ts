@@ -16,7 +16,7 @@ const config: Config = {
           "success-text": "#2d6a2d",
           border: "rgba(60,60,67,0.08)",
           "border-strong": "rgba(60,60,67,0.15)",
-          muted: "#8e8e93",
+          muted: "#6b6b73",
           text: "#1c1c1e",
         },
         cat: {
@@ -36,7 +36,8 @@ const config: Config = {
         "glow-sheen": "linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 100%)",
       },
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
+        sans: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "'Times New Roman'", "serif"],
       },
       maxWidth: {
         app: "430px",

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle } from "lucide-react";
 import type { ReplenishInfo } from "@/lib/db/replenishment";
 
 interface Props {
@@ -22,7 +23,7 @@ export default function ReplenishBadge({ info }: Props) {
 
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${colors[status]}`}>
-      {status === "critical" && <span>⚠️</span>}
+      {status === "critical" && <AlertTriangle size={12} aria-hidden />}
       {label}
     </span>
   );

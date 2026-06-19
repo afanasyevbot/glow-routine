@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { Button } from "@/components/ui/Button";
+import { Camera } from "lucide-react";
 
 interface SelfieCameraProps {
   onCapture: (file: File) => void;
@@ -31,9 +32,15 @@ export function SelfieCamera({ onCapture, uploading }: SelfieCameraProps) {
       <Button
         onClick={() => inputRef.current?.click()}
         disabled={uploading}
-        className="w-full"
+        className="flex w-full items-center justify-center gap-2"
       >
-        {uploading ? "Uploading..." : "📸 Take today's photo"}
+        {uploading ? (
+          "Uploading..."
+        ) : (
+          <>
+            <Camera size={18} aria-hidden /> Take today&apos;s photo
+          </>
+        )}
       </Button>
     </div>
   );

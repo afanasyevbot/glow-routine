@@ -6,6 +6,19 @@
   * {
     -webkit-tap-highlight-color: transparent;
   }
+  /* Accessible keyboard focus ring for interactive elements (pointer taps
+     stay clean thanks to :focus-visible). */
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #a066a0;
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
   body {
     overflow: hidden;
     /* Soft, warm ambient wash behind the app shell — replaces the flat fill

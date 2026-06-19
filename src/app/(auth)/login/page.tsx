@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
+import { Sparkles, MailCheck } from "lucide-react";
 import Link from "next/link";
 
 export default function LoginPage() {
@@ -27,11 +28,11 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Hero */}
         <div className="mb-10 text-center">
-          <div className="text-6xl mb-4 animate-bounce" style={{ animationDuration: "2s" }}>
-            ✨
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-glow-gradient shadow-glow animate-float-in">
+            <Sparkles size={36} strokeWidth={1.75} className="text-white" aria-hidden />
           </div>
-          <h1 className="text-[32px] font-bold tracking-[0.2em] text-glow-text mb-2">
-            GLOW ROUTINE
+          <h1 className="font-display italic text-[34px] font-semibold tracking-[-0.01em] text-gradient mb-2">
+            Glow Routine
           </h1>
           <p className="text-sm text-glow-muted">
             your daily skincare + vitamin tracker
@@ -59,8 +60,8 @@ export default function LoginPage() {
         )}
 
         {magicLinkSent ? (
-          <div className="rounded-xl bg-glow-success p-4 text-center">
-            <div className="text-lg mb-1">💌</div>
+          <div className="flex flex-col items-center rounded-xl bg-glow-success p-4 text-center">
+            <MailCheck size={22} className="mb-1.5 text-glow-success-text" aria-hidden />
             <div className="text-sm font-medium text-glow-success-text">Check your email for a login link!</div>
           </div>
         ) : (
