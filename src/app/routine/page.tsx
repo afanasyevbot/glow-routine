@@ -11,6 +11,7 @@ import { ChecklistItem } from "@/components/ChecklistItem";
 import { AddItemModal } from "@/components/AddItemModal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Sparkles } from "lucide-react";
 import { FullScreenSparkle } from "@/components/ui/SparkleEffect";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { TABS, type Tab, TAB_KEYS } from "@/lib/constants";
@@ -270,7 +271,7 @@ function RoutinePageInner() {
             </>
           ) : tabItems.length === 0 ? (
             <EmptyState
-              icon="✨"
+              icon={Sparkles}
               message={`Nothing in your ${TABS[activeTab]?.label ?? activeTab} routine yet`}
               actionLabel="Add first item"
               onAction={() => setModalOpen(true)}

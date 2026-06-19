@@ -4,14 +4,16 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { AddItemModal } from "@/components/AddItemModal";
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { createClient } from "@/lib/supabase/client";
 import { useRoutine } from "@/hooks/useRoutine";
 import { CATEGORIES, TABS, type Tab } from "@/lib/constants";
+import { Sparkles, Camera, Flame, type LucideIcon } from "lucide-react";
 
-const SLIDES = [
-  { icon: "✨", title: "Track your glow", body: "Build your personalized AM & PM skincare and supplement routine." },
-  { icon: "📸", title: "See your progress", body: "Take daily selfies and watch your skin transform over time." },
-  { icon: "🔥", title: "Stay consistent", body: "Track streaks, earn perfect days, and build lasting habits." },
+const SLIDES: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: Sparkles, title: "Track your glow", body: "Build your personalized AM & PM skincare and supplement routine." },
+  { icon: Camera, title: "See your progress", body: "Take daily selfies and watch your skin transform over time." },
+  { icon: Flame, title: "Stay consistent", body: "Track streaks, earn perfect days, and build lasting habits." },
 ];
 
 export default function OnboardingPage() {
@@ -42,7 +44,14 @@ export default function OnboardingPage() {
   if (step === "slides") {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-        <div className="text-[64px] mb-5">{SLIDES[slideIdx].icon}</div>
+        {(() => {
+          const Icon = SLIDES[slideIdx].icon;
+          return (
+            <div key={slideIdx} className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-glow-gradient-soft shadow-soft ring-1 ring-glow-border animate-float-in">
+              <Icon size={44} strokeWidth={1.5} className="text-glow-primary" aria-hidden />
+            </div>
+          );
+        })()}
         <h1 className="font-display text-[28px] font-semibold tracking-[-0.01em] text-glow-text mb-2.5">{SLIDES[slideIdx].title}</h1>
         <p className="text-[15px] text-gray-500 leading-relaxed mb-8 max-w-xs">{SLIDES[slideIdx].body}</p>
 
@@ -88,8 +97,8 @@ export default function OnboardingPage() {
             <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary">
               {idx + 1}
             </div>
-            <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg ${CATEGORIES[item.category as keyof typeof CATEGORIES]?.bg || "bg-cat-other"}`}>
-              {CATEGORIES[item.category as keyof typeof CATEGORIES]?.icon || "➕"}
+            <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-white/50 to-transparent ring-1 ring-black/[0.03] ${CATEGORIES[item.category as keyof typeof CATEGORIES]?.bg || "bg-cat-other"}`}>
+              <CategoryIcon category={item.category} size={20} />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium text-glow-text truncate">{item.name}</div>

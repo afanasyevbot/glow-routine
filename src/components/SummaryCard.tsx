@@ -73,7 +73,7 @@ export function SummaryCard({ tab, done, total, pct, onClick }: SummaryCardProps
         <TabIcon tab={tab} />
         {t.label}
       </div>
-      <div className="text-xl font-bold text-gradient">{pct}%</div>
+      <div className="font-display text-[22px] font-semibold text-gradient tabular-nums">{pct}%</div>
       <div className="text-[11px] text-glow-muted">{done} of {total} done</div>
       <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-glow-primary-bg">
         <div className="h-full rounded-full bg-glow-gradient transition-[width] duration-500" style={{ width: `${pct}%` }} />

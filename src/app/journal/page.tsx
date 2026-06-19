@@ -6,6 +6,7 @@ import { useJournal } from "@/hooks/useJournal";
 import { SelfieCamera } from "@/components/SelfieCamera";
 import { PhotoTimeline } from "@/components/PhotoTimeline";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Camera } from "lucide-react";
 import { AffirmationCard } from "@/components/AffirmationCard";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 
@@ -46,7 +47,7 @@ export default function JournalPage() {
             </div>
           ) : entries.length === 0 ? (
             <EmptyState
-              icon="📸"
+              icon={Camera}
               message="Take your first selfie to start tracking your glow"
             />
           ) : (

@@ -16,7 +16,7 @@ const config: Config = {
           "success-text": "#2d6a2d",
           border: "rgba(60,60,67,0.08)",
           "border-strong": "rgba(60,60,67,0.15)",
-          muted: "#8e8e93",
+          muted: "#6b6b73",
           text: "#1c1c1e",
         },
         cat: {
