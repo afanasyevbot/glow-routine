@@ -28,7 +28,7 @@ export function DayBreakdown({
         if (tabItems.length === 0) return null;
         const tabDone = tabItems.filter((i) => completionMap.get(i.id) === true).length;
         return (
-          <div key={tab} className="rounded-2xl bg-white border border-glow-border overflow-hidden">
+          <div key={tab} className="rounded-card bg-white border border-glow-border/70 shadow-soft overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-glow-border bg-[#faf8fc]">
               <span className="text-[12px] font-semibold text-glow-text">{TAB_LABELS[tab]}</span>
               <span className={`text-[11px] font-medium ${tabDone === tabItems.length ? "text-green-600" : "text-glow-muted"}`}>

@@ -206,7 +206,7 @@ function RoutinePageInner() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
+      <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
         <div className="text-[25px] font-bold text-glow-text">Routine</div>
         <div className="text-xs text-glow-muted mt-0.5">Your daily steps</div>
       </div>
@@ -307,7 +307,7 @@ function RoutinePageInner() {
       {/* FAB */}
       <button
         onClick={() => { setEditingItem(null); setModalOpen(true); }}
-        className="fixed bottom-24 right-4 z-30 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-primary text-[26px] text-white shadow-lg active:scale-95 active:opacity-80"
+        className="fixed bottom-24 right-4 z-30 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-glow-gradient text-[26px] text-white shadow-glow active:scale-95 active:opacity-80"
         aria-label="Add item"
       >
         +

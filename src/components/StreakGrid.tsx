@@ -32,11 +32,11 @@ export function StreakGrid({ summaries }: StreakGridProps) {
           key={d.date}
           className={`aspect-square rounded-lg flex items-center justify-center text-[10px] font-medium ${
             d.pct === 100
-              ? "bg-glow-primary text-white"
+              ? "bg-glow-gradient text-white shadow-glow"
               : d.pct > 0
               ? "bg-[#e0c8e0] text-glow-text"
-              : "bg-[#f5f0f5] text-glow-muted"
-          } ${d.isToday ? "ring-2 ring-glow-primary" : ""}`}
+              : "bg-glow-primary-bg text-glow-muted"
+          } ${d.isToday ? "ring-2 ring-glow-primary ring-offset-1 ring-offset-white" : ""}`}
           title={`${d.label}: ${d.pct}%`}
         >
           {d.pct === 100 ? "✓" : ""}

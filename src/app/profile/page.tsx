@@ -39,7 +39,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
+        <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
           <div className="text-[25px] font-bold text-glow-text">Profile</div>
         </div>
         <div className="shrink-0 px-3.5 pt-3"><AffirmationCard /></div>
@@ -50,7 +50,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)]">
+      <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] backdrop-blur">
         <div className="text-[25px] font-bold text-glow-text">Profile</div>
       </div>
 

@@ -42,7 +42,7 @@ export function DateStrip({
   return (
     <div
       ref={stripRef}
-      className="shrink-0 flex gap-2 overflow-x-auto scrollbar-none px-3.5 py-3 bg-white border-b border-glow-border-strong"
+      className="shrink-0 flex gap-2 overflow-x-auto scrollbar-none px-3.5 py-3 bg-white/70 border-b border-glow-border backdrop-blur"
     >
       {dates.map((d, idx) => {
         const { day, num, month } = formatShort(d);
