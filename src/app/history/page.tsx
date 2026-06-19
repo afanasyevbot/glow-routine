@@ -20,7 +20,7 @@ export default function HistoryPage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-glow-bg">
-      <div className="shrink-0 border-b border-glow-border-strong bg-white px-5 pb-3 pt-[env(safe-area-inset-top,14px)] flex items-center gap-3">
+      <div className="shrink-0 border-b border-glow-border bg-white/70 px-5 pb-3 pt-[env(safe-area-inset-top,14px)] flex items-center gap-3 backdrop-blur">
         <button
           onClick={() => router.back()}
           className="text-glow-muted text-xl leading-none touch-manipulation"

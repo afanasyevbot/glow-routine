@@ -97,7 +97,7 @@ export default function ChatPage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-glow-bg">
       {/* Header */}
-      <div className="shrink-0 px-4 pt-4 pb-3 border-b border-glow-border bg-white">
+      <div className="shrink-0 px-4 pt-4 pb-3 border-b border-glow-border bg-white/70 backdrop-blur">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-glow-primary-bg text-lg">
             ✨
@@ -126,7 +126,7 @@ export default function ChatPage() {
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="rounded-xl border border-glow-border bg-white px-4 py-3 text-left text-xs text-glow-text active:bg-glow-primary-bg transition"
+                  className="rounded-card border border-glow-border/70 bg-white shadow-soft px-4 py-3 text-left text-xs text-glow-text active:bg-glow-primary-bg active:scale-[0.98] transition"
                 >
                   {s}
                 </button>
@@ -148,8 +148,8 @@ export default function ChatPage() {
             <div
               className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                 msg.role === "user"
-                  ? "bg-glow-primary text-white rounded-br-sm"
-                  : "bg-white border border-glow-border text-glow-text rounded-bl-sm"
+                  ? "bg-glow-gradient text-white rounded-br-sm shadow-soft"
+                  : "bg-white border border-glow-border/70 text-glow-text rounded-bl-sm shadow-soft"
               }`}
             >
               {msg.content || (
@@ -173,7 +173,7 @@ export default function ChatPage() {
       </div>
 
       {/* Input */}
-      <div className="shrink-0 border-t border-glow-border bg-white px-3 py-3">
+      <div className="shrink-0 border-t border-glow-border bg-white/70 px-3 py-3 backdrop-blur">
         <div className="flex items-end gap-2 rounded-2xl border border-glow-border bg-glow-bg px-3 py-2">
           <textarea
             ref={inputRef}
@@ -188,7 +188,7 @@ export default function ChatPage() {
           <button
             onClick={() => send(input)}
             disabled={!input.trim() || loading}
-            className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-glow-primary text-white disabled:opacity-40 active:scale-95 transition"
+            className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-glow-gradient text-white shadow-glow disabled:opacity-40 disabled:shadow-none active:scale-95 transition"
             aria-label="Send"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

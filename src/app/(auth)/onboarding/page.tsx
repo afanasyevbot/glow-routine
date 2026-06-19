@@ -84,7 +84,7 @@ export default function OnboardingPage() {
 
       <div className="flex-1 overflow-y-auto px-5 scrollbar-none">
         {itemsByTab(activeTab).map((item, idx) => (
-          <div key={item.id} className="flex items-center gap-3 rounded-card border border-glow-border bg-white p-3 mb-2">
+          <div key={item.id} className="flex items-center gap-3 rounded-card border border-glow-border/70 bg-white shadow-soft p-3 mb-2">
             <div className="flex h-5 w-5 items-center justify-center rounded-full bg-glow-primary-bg text-[10px] font-bold text-glow-primary">
               {idx + 1}
             </div>
