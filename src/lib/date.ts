@@ -29,16 +29,30 @@ export function isEveryOtherDayActive(): boolean {
 }
 
 /**
+ * Returns true if the given date is an "on" day for once-a-week items.
+ * Uses day-of-year so exactly 1 in every 7 days is on (global, like every-other-day).
+ */
+export function isWeeklyActiveForDate(d: Date = new Date()): boolean {
+  const start = new Date(d.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((d.getTime() - start.getTime()) / 86400000);
+  return dayOfYear % 7 === 0;
+}
+
+export function isWeeklyActive(): boolean {
+  return isWeeklyActiveForDate(new Date());
+}
+
+/**
  * Returns true if a routine item is expected to be completed on the given date.
- * Daily items are always expected; every_other_day items only on active days.
+ * Daily items are always expected; every_other_day and weekly items only on active days.
  */
 export function isItemExpectedOnDate(
   frequency: string | null | undefined,
   dateStr?: string
 ): boolean {
-  if (frequency !== "every_other_day") return true;
+  if (frequency !== "every_other_day" && frequency !== "weekly") return true;
   const d = dateStr ? new Date(dateStr + "T12:00:00") : new Date();
-  return isEveryOtherDayActiveForDate(d);
+  return frequency === "weekly" ? isWeeklyActiveForDate(d) : isEveryOtherDayActiveForDate(d);
 }
 
 export function isItemExpectedToday(frequency: string | null | undefined): boolean {

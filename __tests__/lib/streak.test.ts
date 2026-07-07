@@ -108,6 +108,23 @@ describe("calculateStreakFromRaw", () => {
     expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(3);
   });
 
+  it("skips rest days (weekly off days) without breaking", () => {
+    // Global day-of-year parity: weekly items are only expected 1 in every 7 days.
+    const items = [
+      item({ id: "daily" }),
+      item({ id: "weekly", frequency: "weekly" }),
+    ];
+    const checkIns: StreakCheckIn[] = [];
+    for (const date of ["2026-04-21", "2026-04-22", "2026-04-23"]) {
+      checkIns.push(checkIn("daily", date));
+      const dayOfYear = Math.floor(
+        (new Date(date + "T12:00:00").getTime() - new Date(2026, 0, 0).getTime()) / 86400000
+      );
+      if (dayOfYear % 7 === 0) checkIns.push(checkIn("weekly", date));
+    }
+    expect(calculateStreakFromRaw(items, checkIns, "2026-04-23")).toBe(3);
+  });
+
   it("does not count items created after a date as expected that day", () => {
     // 'a' existed the whole week. 'b' was added today.
     const items = [
