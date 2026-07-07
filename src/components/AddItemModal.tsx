@@ -127,6 +127,17 @@ export function AddItemModal({ open, onClose, onSave, defaultTab = "am", editIte
         >
           Every other day
         </button>
+        <button
+          type="button"
+          onClick={() => setFrequency("weekly")}
+          className={`flex-1 rounded-xl border-[1.5px] px-3 py-2.5 text-sm font-medium transition ${
+            frequency === "weekly"
+              ? "border-glow-primary bg-glow-primary-bg text-glow-primary"
+              : "border-[#e0d6e8] bg-white text-glow-muted"
+          }`}
+        >
+          Weekly
+        </button>
       </div>
 
       <input

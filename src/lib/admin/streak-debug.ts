@@ -1,5 +1,5 @@
 import type { StreakItem, StreakCheckIn } from "@/lib/streak";
-import { isEveryOtherDayActiveForDate } from "@/lib/date";
+import { isEveryOtherDayActiveForDate, isWeeklyActiveForDate } from "@/lib/date";
 
 const ACTIVE_DAY_THRESHOLD = 0.25;
 
@@ -16,8 +16,9 @@ function isExpectedOn(item: StreakItem, dateStr: string): boolean {
   const createdKey = item.created_at.slice(0, 10);
   if (createdKey > dateStr) return false;
   if (item.deleted_at && item.deleted_at.slice(0, 10) < dateStr) return false;
-  if (item.frequency !== "every_other_day") return true;
-  return isEveryOtherDayActiveForDate(new Date(dateStr + "T12:00:00"));
+  if (item.frequency !== "every_other_day" && item.frequency !== "weekly") return true;
+  const d = new Date(dateStr + "T12:00:00");
+  return item.frequency === "weekly" ? isWeeklyActiveForDate(d) : isEveryOtherDayActiveForDate(d);
 }
 
 function prevDay(s: string): string {

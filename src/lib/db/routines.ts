@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateRoutineItem } from "@/lib/validators";
 
-export type Frequency = "daily" | "every_other_day";
+export type Frequency = "daily" | "every_other_day" | "weekly";
 
 export interface RoutineItem {
   id: string;
@@ -54,7 +54,10 @@ export async function addRoutineItem(
     .limit(1);
 
   const nextOrder = (existing?.[0]?.step_order ?? 0) + 1;
-  const frequency = input.frequency === "every_other_day" ? "every_other_day" : "daily";
+  const frequency =
+    input.frequency === "every_other_day" || input.frequency === "weekly"
+      ? input.frequency
+      : "daily";
 
   const { data, error } = await supabase
     .from("routine_items")
@@ -79,7 +82,10 @@ export async function updateRoutineItem(
   const validation = validateRoutineItem(input);
   if (!validation.success) throw new Error(validation.error);
 
-  const frequency = input.frequency === "every_other_day" ? "every_other_day" : "daily";
+  const frequency =
+    input.frequency === "every_other_day" || input.frequency === "weekly"
+      ? input.frequency
+      : "daily";
 
   const { data, error } = await supabase
     .from("routine_items")

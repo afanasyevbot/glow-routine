@@ -32,7 +32,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { RoutineItem } from "@/lib/db/routines";
-import { isEveryOtherDayActive, todayKey } from "@/lib/date";
+import { isEveryOtherDayActive, isWeeklyActive, todayKey } from "@/lib/date";
 import { getReplenishInfo, updateReplenishmentDetails } from "@/lib/db/replenishment";
 
 function isValidTab(value: string | null): value is Tab {
@@ -57,12 +57,13 @@ const DragHandle = (props: React.HTMLAttributes<HTMLDivElement>) => (
 );
 
 function SortableChecklistItem({
-  item, idx, isCompleted, eodActive, onToggle, onEdit, onDelete,
+  item, idx, isCompleted, eodActive, weeklyActive, onToggle, onEdit, onDelete,
 }: {
   item: RoutineItem;
   idx: number;
   isCompleted: boolean;
   eodActive: boolean;
+  weeklyActive: boolean;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -74,7 +75,10 @@ function SortableChecklistItem({
     zIndex: isDragging ? 10 : undefined,
     position: "relative",
   };
-  const isRestDay = item.frequency === "every_other_day" && !eodActive;
+  const isRestDay =
+    (item.frequency === "every_other_day" && !eodActive) ||
+    (item.frequency === "weekly" && !weeklyActive);
+  const restDayLabel = item.frequency === "weekly" ? "Skip today · once a week" : "Skip today · every other day";
   const replenish = item.started_at ? getReplenishInfo(item) : undefined;
 
   return (
@@ -87,6 +91,7 @@ function SortableChecklistItem({
         note={item.note}
         completed={isCompleted}
         restDay={isRestDay}
+        restDayLabel={restDayLabel}
         replenish={replenish}
         onToggle={onToggle}
         onEdit={onEdit}
@@ -153,6 +158,7 @@ function RoutinePageInner() {
 
   const tabItems = itemsByTab(activeTab);
   const eodActive = isEveryOtherDayActive();
+  const weeklyActive = isWeeklyActive();
   const progress = tabProgress(tabItems);
 
   // Full-screen sparkle when tab reaches 100%
@@ -291,6 +297,7 @@ function RoutinePageInner() {
                       idx={idx}
                       isCompleted={isCompleted(item.id)}
                       eodActive={eodActive}
+                      weeklyActive={weeklyActive}
                       onToggle={() => toggle(item.id)}
                       onEdit={() => { setEditingItem(item); setModalOpen(true); }}
                       onDelete={() => removeItem(item.id)}
